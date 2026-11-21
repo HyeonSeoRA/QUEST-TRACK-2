@@ -2,68 +2,196 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>지금 날씨</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07050b">
+<title>오늘의 하늘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#eaf3fb; --card:#fff; --text:#16324a; --sub:#5b7a93; --hot:#d9534f; --cold:#2e7bd6; --err:#b3261e; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#0f1c28; --card:#1a2a3a; --text:#e8f1f8; --sub:#9db6c9; --hot:#ff8a80; --cold:#82b8ff; --err:#ff9a92; }
+  :root {
+    --gold: #e8c46a; --gold-hi: #fff1c4; --gold-dk: #8a6a2a;
+    --panel: rgba(12, 8, 18, 0.82);
+    --text: #ece2f8; --sub: #b9a9d6;
+    --serif: "Nanum Myeongjo", "Batang", "바탕", serif;
+    --latin: "Cinzel", "Nanum Myeongjo", serif;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body {
-    background: var(--bg); color: var(--text);
-    font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    display: flex; align-items: center; justify-content: center;
-    min-height: 100vh; min-height: 100dvh; padding: 16px;
+  html, body {
+    margin: 0; height: 100%; background: #030205; color: var(--text);
+    font-family: var(--serif); overflow: hidden; user-select: none;
   }
-  main {
-    width: 100%; max-width: 420px; background: var(--card);
-    border-radius: 24px; padding: clamp(20px, 6vw, 36px);
-    text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.12);
-  }
-  h1 { font-size: 1rem; font-weight: 600; color: var(--sub); margin: 0 0 12px; }
-  .temp { font-size: clamp(4rem, 22vw, 6rem); font-weight: 700; line-height: 1; margin: 0; }
-  .cond { font-size: clamp(1.6rem, 7vw, 2.2rem); font-weight: 600; margin: 8px 0 20px; overflow-wrap: anywhere; }
-  .range { display: flex; justify-content: center; gap: 24px; font-size: 1rem; color: var(--sub); }
-  .range b { font-weight: 600; }
-  .hi b { color: var(--hot); } .lo b { color: var(--cold); }
-  .msg { font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
-  .msg.error { color: var(--err); }
-  .spinner { width: 36px; height: 36px; margin: 0 auto 14px; border: 4px solid var(--sub); border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  button { margin-top: 16px; font: inherit; padding: 10px 22px; border-radius: 999px; border: 0; background: var(--cold); color: #fff; cursor: pointer; }
-  .time { margin-top: 18px; font-size: .8rem; color: var(--sub); }
   [hidden] { display: none !important; }
+
+  /* 장면 (코드로 그리는 도트 풍경) */
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  #shade {
+    position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(3, 2, 6, .65) 100%),
+      linear-gradient(180deg, rgba(3, 2, 6, .55), transparent 22%, transparent 70%, rgba(3, 2, 6, .45));
+  }
+
+  /* 화면 위 글자 (HUD) */
+  .hud {
+    position: fixed; inset: 0; z-index: 6; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .hud > * { pointer-events: auto; }
+  header { text-align: center; }
+  .eng {
+    font-family: var(--latin); font-size: .7rem; letter-spacing: .7em; padding-left: .7em;
+    color: var(--gold); text-shadow: 0 0 8px rgba(232, 196, 106, .6);
+  }
+  h1 {
+    margin: 2px 0 0; font-weight: 800; font-size: clamp(1.5rem, 6vw, 2.2rem);
+    letter-spacing: .2em; padding-left: .2em;
+    background: linear-gradient(180deg, #fffaf0, var(--gold-hi) 30%, var(--gold) 55%, #7a5418);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 8px rgba(170, 70, 255, .5)) drop-shadow(0 2px 0 #1a0a24);
+  }
+
+  /* 금테 액자 */
+  .frame {
+    position: relative; width: 100%; max-width: 360px; padding: 22px 20px 18px; text-align: center;
+    background:
+      linear-gradient(var(--panel), var(--panel)) padding-box,
+      linear-gradient(135deg, var(--gold-hi), var(--gold-dk) 30%, var(--gold) 50%, var(--gold-dk) 70%, var(--gold-hi)) border-box;
+    border: 1px solid transparent;
+    box-shadow:
+      0 0 0 3px rgba(5, 3, 8, .9), 0 0 0 4px rgba(232, 196, 106, .35),
+      0 10px 34px rgba(0, 0, 0, .7), inset 0 0 30px rgba(120, 60, 180, .15);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+    animation: appear .9s ease-out both;
+  }
+  .frame::before, .frame::after {
+    content: ''; position: absolute; left: 50%; width: 9px; height: 9px; background: var(--gold);
+    transform: translateX(-50%) rotate(45deg); box-shadow: 0 0 8px var(--gold);
+  }
+  .frame::before { top: -6px; }
+  .frame::after { bottom: -6px; }
+
+  .place { font-size: .72rem; letter-spacing: .35em; padding-left: .35em; color: var(--sub); }
+  .temp {
+    margin: 4px 0 0; font-weight: 800; line-height: 1.05; font-size: clamp(4rem, 17vw, 5.6rem);
+    background: linear-gradient(180deg, #fffaf0 0%, var(--gold-hi) 30%, var(--gold) 58%, #7a5418 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 10px rgba(170, 70, 255, .45)) drop-shadow(0 3px 0 #1a0a24);
+  }
+  .temp .deg { display: inline-block; width: 0; font-size: .6em; vertical-align: top; }
+  .cond {
+    margin: 0; font-weight: 800; font-size: clamp(1.4rem, 6vw, 1.8rem); letter-spacing: .15em; padding-left: .15em;
+    color: var(--gold-hi); text-shadow: 0 0 10px rgba(232, 196, 106, .5); overflow-wrap: anywhere;
+  }
+  .flavor { margin: 6px 0 0; font-size: .85rem; color: var(--sub); line-height: 1.5; }
+  .divider { display: flex; align-items: center; gap: 8px; margin: 14px auto 12px; color: var(--gold); }
+  .divider span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .divider b { font-size: .6rem; text-shadow: 0 0 6px var(--gold); }
+
+  .gauge { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: .85rem; color: var(--sub); }
+  .gauge .lo b { color: #8ec5ff; } .gauge .hi b { color: #ff9a7a; }
+  .track {
+    position: relative; height: 8px; border: 1px solid var(--gold-dk);
+    background: linear-gradient(90deg, #3d7bd9, #7fd1c7 40%, #f2d06b 70%, #e2553d);
+  }
+  .mark {
+    position: absolute; top: 50%; width: 11px; height: 11px; background: var(--gold-hi);
+    border: 1px solid #1a0a24; transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 8px var(--gold);
+  }
+  .time { margin: 12px 0 0; font-size: .72rem; color: #8b7ea8; letter-spacing: .08em; }
+
+  .plate {
+    margin-top: 14px; min-width: 150px; padding: 8px 22px; font: inherit; font-size: .95rem; letter-spacing: .12em;
+    color: var(--gold-hi); cursor: pointer; border: 1px solid var(--gold-dk);
+    background: linear-gradient(180deg, rgba(60, 36, 84, .9), rgba(22, 12, 34, .95));
+    box-shadow: inset 0 0 12px rgba(232, 196, 106, .15);
+  }
+  .plate:hover, .plate:focus-visible {
+    outline: none; color: #fff; border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(232, 196, 106, .5), inset 0 0 12px rgba(232, 196, 106, .25);
+  }
+
+  /* 불러오는 중 · 못 받아 왔을 때 */
+  .screen {
+    position: fixed; inset: 0; z-index: 5; padding: 16px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: radial-gradient(ellipse at 50% 45%, rgba(40, 14, 60, .3), rgba(3, 2, 6, .82) 75%);
+  }
+  .screen .frame { animation: appear .6s ease-out both; }
+  .rune {
+    width: 26px; height: 26px; border: 2px solid var(--gold); box-shadow: 0 0 12px var(--gold);
+    transform: rotate(45deg); animation: pulse 1.6s ease-in-out infinite;
+  }
+  .msg { font-size: 1.05rem; letter-spacing: .08em; color: var(--gold-hi); line-height: 1.6; overflow-wrap: anywhere; }
+  .err h2 { margin: 0 0 10px; font-size: 1.25rem; letter-spacing: .1em; color: #ff8a7e; text-shadow: 0 0 10px rgba(255, 80, 60, .4); }
+  .err p { margin: 0; line-height: 1.7; font-size: .95rem; overflow-wrap: anywhere; }
+
+  @keyframes appear { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 50% { transform: rotate(225deg) scale(.7); opacity: .6; } }
+  @media (prefers-reduced-motion: reduce) { .frame, .screen .frame, .rune { animation: none; } }
+
+  /* 가로로 눕힌 낮은 화면 (폰 가로) */
+  @media (max-height: 480px) and (orientation: landscape) {
+    .hud { align-items: flex-start; gap: 8px; padding: 8px 14px; }
+    header { text-align: left; }
+    .eng { letter-spacing: .5em; padding-left: 0; }
+    h1 { padding-left: 0; font-size: 1.4rem; }
+    .frame { max-width: 300px; padding: 14px 16px 12px; }
+    .temp { font-size: 3.2rem; }
+    .cond { font-size: 1.3rem; }
+    .flavor, .place { display: none; }
+    .divider { margin: 8px auto; }
+    .plate { margin-top: 8px; padding: 5px 18px; }
+    .time { margin-top: 8px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>지금 내 위치 날씨</h1>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="shade"></div>
 
-  <section id="loading" class="msg">
-    <div class="spinner"></div>
-    <div id="loadingText">위치를 확인하는 중이에요…</div>
-  </section>
+<div class="hud">
+  <header>
+    <div class="eng">TODAY'S SKY</div>
+    <h1>오늘의 하늘</h1>
+  </header>
 
-  <section id="error" class="msg error" hidden>
-    <div id="errorText"></div>
-    <button id="retry" type="button">다시 시도</button>
-  </section>
-
-  <section id="result" hidden>
-    <p class="temp" id="temp"></p>
+  <section id="result" class="frame" hidden>
+    <div class="place">지금 이곳의 하늘</div>
+    <p class="temp"><span id="temp"></span><span class="deg">°</span></p>
     <p class="cond" id="cond"></p>
-    <div class="range">
-      <span class="hi">오늘 최고 <b id="hi"></b></span>
-      <span class="lo">오늘 최저 <b id="lo"></b></span>
+    <p class="flavor" id="flavor"></p>
+    <div class="divider"><span></span><b>◆</b><span></span></div>
+    <div class="gauge" id="gauge" role="img">
+      <span class="lo">최저 <b id="lo"></b></span>
+      <div class="track"><i class="mark" id="mark"></i></div>
+      <span class="hi">최고 <b id="hi"></b></span>
     </div>
     <p class="time" id="time"></p>
+    <button class="plate" id="refresh" type="button">다시 받아 오기</button>
   </section>
-</main>
+</div>
+
+<section id="loading" class="screen" aria-live="polite">
+  <div class="rune"></div>
+  <div class="msg" id="loadingText">위치를 확인하는 중이에요…</div>
+</section>
+
+<section id="error" class="screen" hidden role="alert">
+  <div class="frame err">
+    <h2>소식을 받지 못했어요</h2>
+    <p id="errorText"></p>
+    <button class="plate" id="retry" type="button">다시 시도</button>
+  </div>
+</section>
+
+<noscript><div class="screen"><div class="msg">이 앱은 JavaScript 를 켜야 보여요.</div></div></noscript>
 
 <script>
-// 날씨 번호(WMO 코드) → 한국어 낱말
+"use strict";
+
+/* ---------- 날씨 번호(WMO 코드) → 한국어 낱말 ---------- */
 const WEATHER = {
   0: "맑음", 1: "대체로 맑음", 2: "구름 조금", 3: "흐림",
   45: "안개", 48: "서리 안개",
@@ -76,20 +204,306 @@ const WEATHER = {
   85: "약한 눈보라", 86: "강한 눈보라",
   95: "천둥번개", 96: "천둥번개와 우박", 99: "강한 천둥번개와 우박"
 };
-
-const $ = id => document.getElementById(id);
-const show = name => {
-  for (const s of ["loading", "error", "result"]) $(s).hidden = s !== name;
+const FLAVOR = {
+  clear: "하늘이 맑게 열려 있어요.", partly: "구름이 천천히 흘러가요.",
+  cloudy: "하늘이 무겁게 내려앉았어요.", fog: "안개 속에서 길이 흐려져요.",
+  drizzle: "가는 빗방울이 내려요.", rain: "비가 쏟아져요. 우산을 챙기세요.",
+  snow: "하얀 눈이 내려요.", thunder: "번개가 하늘을 가르고 있어요."
 };
-const fail = text => { $("errorText").textContent = text; show("error"); };
+function kindOf(code) {
+  if (code <= 1) return "clear";
+  if (code === 2) return "partly";
+  if (code === 3) return "cloudy";
+  if (code === 45 || code === 48) return "fog";
+  if (code >= 51 && code <= 57) return "drizzle";
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if (code >= 95) return "thunder";
+  return "cloudy";
+}
+
+/* ---------- 색 도우미 ---------- */
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const toHex = a => "#" + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return toHex(A.map((v, i) => v + (B[i] - v) * t)); };
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- 장면 (낮은 해상도로 그려서 크게 늘려요 = 도트 느낌) ---------- */
+const SKY = {   // [하늘 위, 하늘 아래(지평선)]
+  clear: ["#2a5b9e", "#f0c98a"], partly: ["#32609c", "#d3d6d8"], cloudy: ["#5d6b7b", "#b2b9bf"],
+  fog: ["#87919a", "#c5c9cb"], drizzle: ["#434f5e", "#808c97"], rain: ["#363f4d", "#6f7b87"],
+  snow: ["#7f8da1", "#d9dfe8"], thunder: ["#1f2230", "#4c5066"]
+};
+const CLOUD = {   // [구름 색, 구름 아래 그늘]
+  clear: ["#f6f0e4", "#cfc8cb"], partly: ["#f6f0e4", "#cfc8cb"], cloudy: ["#aab1ba", "#8a919b"],
+  fog: ["#c9ced1", "#aeb4b8"], drizzle: ["#7b8693", "#5d6875"], rain: ["#566170", "#3e4856"],
+  snow: ["#cfd6df", "#aab3c0"], thunder: ["#3a3f52", "#272b3b"]
+};
+const CLOUD_COUNT = { clear: 2, partly: 6, cloudy: 12, fog: 5, drizzle: 12, rain: 13, snow: 10, thunder: 14 };
+
+const cv = document.getElementById("scene");
+const ctx = cv.getContext("2d");
+const skyC = document.createElement("canvas");
+const landC = document.createElement("canvas");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let W = 0, H = 0, kx = 0;
+let scene = { kind: "partly", day: false };   // 받아 오기 전에는 어스름한 하늘
+let pal, clouds = [], stars = [], drops = [], flakes = [];
+let t = 0, last = 0, flash = 0, nextBolt = 1.5, bolt = null;
+
+const hillY = x => H * 0.87 - 12 * Math.exp(-Math.pow((x - kx) / (W * 0.16), 2)) + Math.sin(x * 0.05) * 1.2;
+
+function ridge(seed, base, amp, sharp) {
+  const r = rng(seed), p = [r() * 6, r() * 6, r() * 6], f = [0.018, 0.045, 0.11], a = [1, 0.5, 0.22];
+  return x => {
+    let s = 0;
+    for (let i = 0; i < 3; i++) {
+      const w = Math.sin(x * f[i] + p[i]);
+      s += a[i] * (sharp ? 1 - Math.abs(w) * 2 + 0 : w);
+    }
+    const n = sharp ? (s + 1.72) / 3.44 : (s + 1.72) / 3.44;
+    return base - amp * Math.max(0, Math.min(1, n));
+  };
+}
+function fillRidge(c, f, color, rim) {
+  for (let x = 0; x < W; x++) {
+    const y = Math.floor(f(x));
+    c.fillStyle = color; c.fillRect(x, y, 1, H - y);
+    if (rim) { c.fillStyle = rim; c.fillRect(x, y, 1, 1); }
+  }
+}
+function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+function pine(c, x, by, h, color) {
+  c.fillStyle = color; c.fillRect(x, by - 2, 1, 3);
+  for (let k = 0; k < 3; k++) {
+    const top = by - h + Math.floor(k * h * 0.28), th = Math.floor(h * 0.42), hw = (k + 1) * Math.floor(h * 0.13) + 1;
+    for (let r = 0; r < th; r++) { const w = Math.floor(hw * r / th); c.fillRect(x - w, top + r, 2 * w + 1, 1); }
+  }
+}
+
+function buildLayers() {
+  const [t0, b0] = SKY[scene.kind];
+  pal = scene.day ? { top: t0, bot: b0 } : { top: mix(t0, "#04061a", 0.86), bot: mix(b0, "#222c63", 0.78) };
+  skyC.width = landC.width = W; skyC.height = landC.height = H;
+
+  // 하늘
+  const s = skyC.getContext("2d");
+  const horizon = H * 0.68;
+  for (let y = 0; y < H; y += 2) {
+    s.fillStyle = mix(pal.top, pal.bot, Math.min(1, Math.pow(y / horizon, 1.15)));
+    s.fillRect(0, y, W, 2);
+  }
+  // 해 / 달 (구름·비가 많으면 흐리게)
+  const vis = { clear: 1, partly: 1, cloudy: 0.4, fog: 0.3 }[scene.kind] || 0;
+  if (vis > 0) {
+    const sx = W * 0.7, sy = H * 0.5;
+    s.save(); s.globalAlpha = vis;
+    if (scene.day) {
+      s.fillStyle = "rgba(255,214,140,.05)";
+      for (let r = 44; r >= 14; r -= 3) circle(s, sx, sy, r);
+      s.fillStyle = "#fff2c4"; circle(s, sx, sy, 11);
+    } else {
+      s.fillStyle = "rgba(160,180,255,.05)";
+      for (let r = 36; r >= 11; r -= 3) circle(s, sx, sy, r);
+      s.fillStyle = "#e9edf8"; circle(s, sx, sy, 9);
+      s.fillStyle = "#c3c9dc"; circle(s, sx - 3, sy - 2, 2); circle(s, sx + 3, sy + 3, 1.5); circle(s, sx + 2, sy - 4, 1);
+    }
+    s.restore();
+  }
+
+  // 땅 (멀리서 본 산·성·언덕·소나무)
+  const l = landC.getContext("2d");
+  l.clearRect(0, 0, W, H);
+  const far = mix(pal.bot, "#171229", 0.5), mid = mix(pal.bot, "#120e20", 0.72);
+  const near = mix(pal.bot, "#0c0914", 0.88), fore = mix(pal.bot, "#06040a", 0.95);
+  const rim = c => mix(c, pal.bot, 0.45);
+  kx = Math.round(W * 0.45);
+
+  const fh = ridge(11, H * 0.70, H * 0.13, true);
+  fillRidge(l, fh, far, rim(far));
+
+  // 성
+  const cx = Math.round(W * 0.8);
+  let by = 0; for (let x = cx - 10; x <= cx + 10; x++) by = Math.max(by, Math.floor(fh(x)));
+  by += 3;
+  const cc = mix(far, "#0c0914", 0.55);
+  l.fillStyle = cc;
+  l.fillRect(cx - 8, by - 18, 16, 22);                       // 본관
+  for (let i = 0; i < 8; i++) if (i % 2 === 0) l.fillRect(cx - 8 + i * 2, by - 20, 2, 2);   // 성가퀴
+  l.fillRect(cx - 14, by - 28, 6, 32);                       // 왼쪽 탑
+  l.fillRect(cx + 8, by - 24, 6, 28);                        // 오른쪽 탑
+  for (let k = 0; k < 6; k++) { l.fillRect(cx - 14 + Math.floor(k / 2), by - 28 - 6 + k, 6 - Math.floor(k / 2) * 2, 1); }
+  for (let k = 0; k < 6; k++) { l.fillRect(cx + 8 + Math.floor(k / 2), by - 24 - 6 + k, 6 - Math.floor(k / 2) * 2, 1); }
+  if (!scene.day) {
+    l.fillStyle = "#ffcf6a";
+    [[cx - 3, by - 12], [cx + 2, by - 12], [cx - 12, by - 22], [cx + 10, by - 18]].forEach(([x, y]) => l.fillRect(x, y, 1, 2));
+  }
+
+  fillRidge(l, ridge(23, H * 0.77, H * 0.06, false), mid, rim(mid));
+  const nh = ridge(37, H * 0.83, H * 0.035, false);
+  fillRidge(l, nh, near, rim(near));
+  const r = rng(5);
+  for (let i = 0; i < 7; i++) { const x = Math.floor(r() * W); pine(l, x, Math.floor(nh(x)) + 2, 8 + Math.floor(r() * 5), near); }
+
+  fillRidge(l, hillY, fore, rim(fore));
+  for (let i = 0; i < 7; i++) {
+    const left = i < 4, x = Math.floor(left ? r() * W * 0.2 : W * 0.82 + r() * W * 0.18);
+    pine(l, x, Math.floor(hillY(x)) + 1, 16 + Math.floor(r() * 12), fore);
+  }
+}
+
+function makeThings() {
+  const r = rng(77);
+  const n = Math.round(CLOUD_COUNT[scene.kind] * Math.max(0.6, W / 320));
+  const heavy = ["cloudy", "drizzle", "rain", "thunder", "snow"].includes(scene.kind);
+  clouds = [];
+  for (let i = 0; i < n; i++) clouds.push({
+    x: r() * (W + 80) - 40, y: H * (0.06 + r() * (heavy ? 0.42 : 0.34)),
+    w: 22 + r() * 38, v: 2 + r() * 5, o: [0, 1, 2, 3].map(() => Math.floor(r() * 4))
+  });
+  stars = [];
+  if (!scene.day) {
+    const dens = { clear: 1, partly: 0.6, cloudy: 0.2, fog: 0.15 }[scene.kind] || 0;
+    for (let i = 0, m = Math.round(dens * W * H / 420); i < m; i++)
+      stars.push({ x: Math.floor(r() * W), y: Math.floor(r() * H * 0.6), p: r() * 6.28, s: 0.6 + r() * 1.4 });
+  }
+  const k = scene.kind;
+  const dn = { drizzle: W * H / 520, rain: W * H / 260, thunder: W * H / 200 }[k] || 0;
+  drops = [];
+  for (let i = 0; i < dn; i++) drops.push({ x: r() * W, y: r() * H, v: (k === "drizzle" ? 90 : 140) + r() * 50 });
+  flakes = [];
+  for (let i = 0, m = k === "snow" ? W * H / 450 : 0; i < m; i++)
+    flakes.push({ x: r() * W, y: r() * H, v: 10 + r() * 18, p: r() * 6.28, big: r() < 0.25 });
+  flash = 0; nextBolt = t + 1.5; bolt = null;
+}
+
+function rebuild() { buildLayers(); makeThings(); }
+
+function fit() {
+  const k = Math.max(1.6, Math.sqrt(innerWidth * innerHeight / (320 * 200)));
+  W = Math.max(120, Math.round(innerWidth / k));
+  H = Math.max(120, Math.round(innerHeight / k));
+  cv.width = W; cv.height = H;
+}
+
+function drawCloud(o, col, sh) {
+  [0.45, 0.8, 1, 0.85, 0.6].forEach((f, i) => {
+    const w = Math.round(o.w * f), x = Math.round(o.x + (o.w - w) / 2 + o.o[i % 4] - 1);
+    ctx.fillStyle = i >= 3 ? sh : col;
+    ctx.fillRect(x, Math.round(o.y) + i * 3, w, 3);
+  });
+}
+
+function drawKnight() {
+  const fy = Math.floor(hillY(kx)), b = Math.sin(t * 1.6) > 0.7 ? 1 : 0;
+  const armor = "#0d0b14", rimc = mix(pal.bot, "#ffffff", 0.25), cape = "#6d1520", plume = "#a3262f";
+  const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  px(kx - 3, fy, 8, 1, "rgba(0,0,0,.45)");                    // 그림자
+  for (let i = 0; i < 4; i++) {                               // 망토 (바람에 흔들림)
+    const sway = i > 1 ? Math.round(Math.sin(t * 2.2 + i) * 1) : 0;
+    px(kx - 3 - i + sway, fy - 9 + b + (i > 1 ? 1 : 0), 1, 6 + i, cape);
+  }
+  px(kx - 2, fy - 4, 2, 4, armor); px(kx + 1, fy - 4, 2, 4, armor);   // 다리
+  px(kx - 2, fy - 9 + b, 5, 5, armor); px(kx - 3, fy - 9 + b, 1, 2, armor);  // 몸통·어깨
+  px(kx - 1, fy - 13 + b, 3, 4, armor);                       // 투구
+  px(kx + 1, fy - 12 + b, 1, 1, "#e8c46a");                   // 눈빛
+  px(kx - 2, fy - 14 + b, 1, 1, plume);                       // 깃털
+  px(kx - 3, fy - 13 + b + Math.round(Math.sin(t * 3) * 0.6), 1, 2, plume);
+  px(kx + 2, fy - 9 + b, 1, 4, rimc); px(kx + 2, fy - 13 + b, 1, 3, rimc);   // 빛 받는 쪽
+  px(kx + 2, fy - 8, 2, 1, armor);                            // 팔
+  px(kx + 4, fy - 11, 1, 11, "#c9c4d6");                      // 땅에 꽂은 검
+  px(kx + 2, fy - 12, 5, 1, "#e8c46a"); px(kx + 4, fy - 15, 1, 3, "#3a2a1a"); px(kx + 4, fy - 16, 1, 1, "#e8c46a");
+}
+
+function drawFog() {
+  const bands = scene.kind === "fog" ? [[0.50, 0.14, 0.22], [0.62, 0.16, 0.22], [0.76, 0.20, 0.24]]
+    : (["rain", "drizzle", "thunder"].includes(scene.kind) || !scene.day) ? [[0.74, 0.12, 0.08]] : [];
+  bands.forEach(([yf, hf, a], bi) => {
+    for (let x = 0; x < W; x += 4) {
+      const al = a * (0.6 + 0.4 * Math.sin(x * 0.03 + t * 0.3 + bi * 2));
+      ctx.fillStyle = `rgba(215,222,230,${al.toFixed(3)})`;
+      ctx.fillRect(x, Math.round(H * yf), 4, Math.round(H * hf));
+    }
+  });
+}
+
+function makeBolt() {
+  let x = W * (0.15 + Math.random() * 0.7), y = H * 0.12;
+  const pts = [[x, y]];
+  while (y < H * 0.8) { y += 8 + Math.random() * 10; x += (Math.random() - 0.5) * 16; pts.push([x, y]); }
+  return pts;
+}
+
+function frame(now) {
+  const dt = still ? 0 : Math.min(0.05, (now - last) / 1000);
+  last = now; t += dt;
+
+  ctx.drawImage(skyC, 0, 0);
+  stars.forEach(s => {
+    const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.s * 1.4 + s.p));
+    ctx.fillStyle = `rgba(223,230,255,${a.toFixed(2)})`; ctx.fillRect(s.x, s.y, 1, 1);
+  });
+  let [cc, cs] = CLOUD[scene.kind];
+  if (!scene.day) { cc = mix(cc, "#0a0e24", 0.8); cs = mix(cs, "#0a0e24", 0.8); }
+  clouds.forEach(o => { o.x += o.v * dt; if (o.x > W + 4) o.x = -o.w - 4; drawCloud(o, cc, cs); });
+
+  ctx.drawImage(landC, 0, 0);
+  drawKnight();
+  drawFog();
+
+  ctx.fillStyle = "rgba(200,220,255,.55)";
+  drops.forEach(d => {
+    d.y += d.v * dt; d.x -= d.v * 0.16 * dt;
+    if (d.y > H) { d.y = -4; d.x = Math.random() * (W + 20); }
+    if (d.x < -2) d.x += W + 4;
+    const x = d.x | 0, y = d.y | 0;
+    ctx.fillRect(x, y, 1, 2); ctx.fillRect(x - 1, y + 2, 1, 2);
+  });
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  flakes.forEach(f => {
+    f.y += f.v * dt; if (f.y > H) { f.y = -3; f.x = Math.random() * W; }
+    const s = f.big ? 2 : 1;
+    ctx.fillRect(Math.round(f.x + Math.sin(t * 0.8 + f.p) * 3), f.y | 0, s, s);
+  });
+
+  if (scene.kind === "thunder" && !still) {
+    if (t >= nextBolt) { flash = 1; nextBolt = t + 2.5 + Math.random() * 5; bolt = makeBolt(); }
+    flash = Math.max(0, flash - dt * 2.8);
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(220,230,255,${(flash * 0.3).toFixed(2)})`; ctx.fillRect(0, 0, W, H);
+      if (flash > 0.55 && bolt) {
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.beginPath();
+        bolt.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+let resizeTimer;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { fit(); rebuild(); }, 150); });
+
+/* ---------- 정보 받아 오기 ---------- */
+const $ = id => document.getElementById(id);
+function setView(name) {
+  $("loading").hidden = name !== "loading";
+  $("error").hidden = name !== "error";
+  $("result").hidden = name !== "result";
+}
 const deg = n => Math.round(n) + "°";
+const num = n => String(Math.round(n));
 
 function getPosition() {
   return new Promise((resolve, reject) => {
-    if (!("geolocation" in navigator)) {
-      reject({ why: "이 브라우저는 위치 기능을 지원하지 않아요." });
-      return;
-    }
+    if (!("geolocation" in navigator)) { reject({ why: "이 브라우저는 위치 기능을 지원하지 않아요." }); return; }
     navigator.geolocation.getCurrentPosition(resolve, err => {
       const why = {
         1: "위치 사용이 허락되지 않았어요. 브라우저 주소창 옆 설정에서 위치를 허락한 뒤 다시 시도해 주세요.",
@@ -104,7 +518,7 @@ function getPosition() {
 async function getWeather(lat, lon) {
   const url = "https://api.open-meteo.com/v1/forecast"
     + `?latitude=${lat}&longitude=${lon}`
-    + "&current=temperature_2m,weather_code"
+    + "&current=temperature_2m,weather_code,is_day"
     + "&daily=temperature_2m_max,temperature_2m_min"
     + "&timezone=auto&forecast_days=1";
   const ctl = new AbortController();
@@ -122,32 +536,62 @@ async function getWeather(lat, lon) {
   try { data = await res.json(); }
   catch { throw { why: "받아 온 정보를 읽을 수 없었어요." }; }
   const c = data.current, d = data.daily;
-  if (!c || !d || c.temperature_2m == null || !d.temperature_2m_max || !d.temperature_2m_min) {
+  if (!c || !d || c.temperature_2m == null || c.weather_code == null || !d.temperature_2m_max || !d.temperature_2m_min) {
     throw { why: "받아 온 정보에 날씨가 빠져 있어요." };
   }
   return data;
 }
 
+// 주소 뒤에 ?demo=95&night=1&temp=3 을 붙이면 네트워크 없이 장면만 미리 볼 수 있어요.
+function demoData(q) {
+  const code = Number(q.get("demo")) || 0, cur = q.has("temp") ? Number(q.get("temp")) : 12;
+  return {
+    current: { temperature_2m: cur, weather_code: code, is_day: q.has("night") ? 0 : 1, time: "" },
+    daily: { temperature_2m_max: [cur + 4], temperature_2m_min: [cur - 5] }, demo: true
+  };
+}
+
+function showWeather(data) {
+  const c = data.current, hi = data.daily.temperature_2m_max[0], lo = data.daily.temperature_2m_min[0];
+  const code = c.weather_code, kind = kindOf(code);
+  scene = { kind, day: c.is_day !== 0 };
+  rebuild();
+  $("temp").textContent = num(c.temperature_2m);
+  $("cond").textContent = WEATHER[code] || `알 수 없는 날씨 (번호 ${code})`;
+  $("flavor").textContent = FLAVOR[kind];
+  $("hi").textContent = deg(hi); $("lo").textContent = deg(lo);
+  const pct = hi > lo ? Math.max(0, Math.min(1, (c.temperature_2m - lo) / (hi - lo))) : 0.5;
+  $("mark").style.left = (pct * 100) + "%";
+  $("gauge").setAttribute("aria-label", `오늘 최저 ${deg(lo)}, 최고 ${deg(hi)}, 지금 ${deg(c.temperature_2m)}`);
+  $("time").textContent = data.demo ? "미리보기예요 (실제 날씨가 아니에요)" : "기준 시각 " + c.time.replace("T", " ");
+  setView("result");
+}
+
 async function load() {
-  show("loading");
+  setView("loading");
   $("loadingText").textContent = "위치를 확인하는 중이에요…";
   try {
-    const pos = await getPosition();
-    $("loadingText").textContent = "날씨를 받아 오는 중이에요…";
-    const data = await getWeather(pos.coords.latitude, pos.coords.longitude);
-    const code = data.current.weather_code;
-    $("temp").textContent = deg(data.current.temperature_2m);
-    $("cond").textContent = WEATHER[code] || `알 수 없는 날씨 (번호 ${code})`;
-    $("hi").textContent = deg(data.daily.temperature_2m_max[0]);
-    $("lo").textContent = deg(data.daily.temperature_2m_min[0]);
-    $("time").textContent = "기준 시각 " + data.current.time.replace("T", " ");
-    show("result");
+    const q = new URLSearchParams(location.search);
+    let data;
+    if (q.has("demo")) {
+      data = demoData(q);
+    } else {
+      const pos = await getPosition();
+      $("loadingText").textContent = "날씨를 받아 오는 중이에요…";
+      data = await getWeather(pos.coords.latitude, pos.coords.longitude);
+    }
+    showWeather(data);
   } catch (e) {
-    fail(e && e.why ? e.why : "알 수 없는 문제가 생겼어요. 다시 시도해 주세요.");
+    $("errorText").textContent = e && e.why ? e.why : "알 수 없는 문제가 생겼어요. 다시 시도해 주세요.";
+    setView("error");
   }
 }
 
 $("retry").addEventListener("click", load);
+$("refresh").addEventListener("click", load);
+
+fit(); rebuild();
+requestAnimationFrame(now => { last = now; frame(now); });
 load();
 </script>
 </body>
