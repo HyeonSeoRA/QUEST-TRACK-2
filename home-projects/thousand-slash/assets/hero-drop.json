@@ -1,0 +1,135 @@
+{
+  "format": "lectio-drop",
+  "version": 1,
+  "note": "각 에셋은 path 위치에 있어요. anims 는 가로 한 줄 스프라이트 시트의 프레임 정보예요.",
+  "credits": null,
+  "assets": [
+    {
+      "slug": "luizmelo-martial-hero-martial-hero",
+      "title": "무술 영웅",
+      "titleEn": "Martial Hero",
+      "kind": "sprite",
+      "role": "character",
+      "path": "luizmelo-martial-hero-martial-hero/",
+      "files": [
+        "martial-hero_idle.png",
+        "martial-hero_run.png",
+        "martial-hero_jump.png",
+        "martial-hero_fall.png",
+        "martial-hero_attack.png",
+        "martial-hero_attack_2.png",
+        "martial-hero_hit.png",
+        "martial-hero_hit_2.png",
+        "martial-hero_death.png"
+      ],
+      "multi": true,
+      "style": "pixel",
+      "pixelArt": true,
+      "pixelSize": 1,
+      "width": 130,
+      "height": 71,
+      "tile": null,
+      "anims": [
+        {
+          "key": "idle",
+          "dir": null,
+          "file": "martial-hero_idle.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 8,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "run",
+          "dir": null,
+          "file": "martial-hero_run.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 8,
+          "fps": 14,
+          "loop": true
+        },
+        {
+          "key": "jump",
+          "dir": null,
+          "file": "martial-hero_jump.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 2,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "fall",
+          "dir": null,
+          "file": "martial-hero_fall.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 2,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "attack",
+          "dir": null,
+          "file": "martial-hero_attack.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 6,
+          "fps": 14,
+          "loop": false
+        },
+        {
+          "key": "attack",
+          "dir": "2",
+          "file": "martial-hero_attack_2.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 6,
+          "fps": 14,
+          "loop": false
+        },
+        {
+          "key": "hit",
+          "dir": null,
+          "file": "martial-hero_hit.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        {
+          "key": "hit",
+          "dir": "2",
+          "file": "martial-hero_hit_2.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        {
+          "key": "death",
+          "dir": null,
+          "file": "martial-hero_death.png",
+          "fw": 130,
+          "fh": 71,
+          "frames": 6,
+          "fps": 10,
+          "loop": false
+        }
+      ],
+      "layers": null,
+      "durationMs": null,
+      "loop": false,
+      "bpm": null,
+      "license": "CC0",
+      "creditRequired": false,
+      "creator": "LuizMelo",
+      "sourceUrl": "https://luizmelo.itch.io/martial-hero",
+      "attribution": null
+    }
+  ]
+}

@@ -8,6 +8,7 @@ Claude Code 와 함께 웹 게임을 만들어 보는 코딩 작업실이에요.
 
 | 게임 | 설명 | 플레이 | 받기 |
 |---|---|---|---|
+| ⚔️ 천인참 | 붉은 달이 뜬 성을 향해 홀로 걸어가는 검객의 횡스크롤 2D 도트 액션 (6개 챕터·우두머리 6명, 이야기와 대사, 체크포인트·등급·강화 선택, 방패병·궁수·화약쟁이 등 적 7종, 부드러운 빛과 블룸, 게임패드 지원, 잔향 있는 음악) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/thousand-slash/) · [설명](home-projects/thousand-slash/README.md) | - |
 | ⚔️ 검은 서약 | 기사 한 명이 다섯 괴물과 싸우는 횡스크롤 2D 도트 액션 보스 러시 (참격 3연타·검기·패링·체간, 보스 5마리, 한국어/English) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/oathbound/) · [설명](home-projects/oathbound/README.md) | - |
 | 🏮 등불 원정대 | 동료 3명과 네 개의 땅을 지나 잿빛 왕을 쓰러뜨리는 도트 2D 턴제 RPG (직업 6개, 몬스터 26종, 우두머리 4명, 장비·상점·사건) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/week-05/lantern-quest/) · [설명](week-05/lantern-quest/README.md) | - |
 | 🏫 제7교시 | 수업 중 잠들었다 깨어난 폐교에서 살아남는 3D 공포 롤플레잉 게임 (스토리, 전투, 레벨업, 엔딩 3개, 구글 로그인) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/seventh-period/) · [설명](home-projects/seventh-period/README.md) | [exe](https://github.com/HyeonSeoRA/QUEST-TRACK-2/releases/latest/download/seventh-period.exe) |
