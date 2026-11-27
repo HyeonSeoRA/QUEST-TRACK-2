@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>착시 산책 — 이어 보이면 건널 수 있다</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <canvas id="gl"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div id="chap"></div>
+      <div id="lvl"></div>
+      <div id="hint"></div>
+    </div>
+    <div class="hud-right">
+      <button id="b-hint" class="icon" title="힌트 (H)">💡</button>
+      <button id="b-mute" class="icon" title="소리 (M)">🔊</button>
+      <button id="b-menu" class="icon" title="레벨 선택 (Esc)">☰</button>
+    </div>
+  </div>
+
+  <div id="hand" class="hidden"><span>👆</span><small>끌어서 돌리기</small></div>
+  <div id="toast"></div>
+
+  <div id="controls" class="hidden">
+    <button id="rl" class="round" title="왼쪽으로 돌리기 (←)">⟲</button>
+    <div id="counter"></div>
+    <button id="rr" class="round" title="오른쪽으로 돌리기 (→)">⟳</button>
+    <button id="restart" class="round small" title="처음부터 (R)">↺</button>
+  </div>
+
+  <div id="title" class="screen left">
+    <div class="card">
+      <div class="eyebrow">THREE.JS ILLUSION PUZZLE</div>
+      <h1>착시 산책</h1>
+      <p class="lead">세상을 돌려서, <b>떨어진 길이 이어져 보이는 순간</b>을 찾으세요.<br>눈에 이어져 보이면, 정말로 건널 수 있어요.</p>
+      <ul class="how">
+        <li><b>끌어서 돌리기</b> — 화면을 좌우로 끌거나 ⟲ ⟳ (← → 키)</li>
+        <li><b>걷기</b> — 가고 싶은 블록을 클릭 / 터치</li>
+        <li><b>손잡이</b> — 눌러서 돌리기, 길게 누르면 반대로</li>
+        <li><b>목표</b> — 빛나는 금빛 블록에 도착하기</li>
+      </ul>
+      <div class="btns">
+        <button id="btn-continue" class="btn">시작하기</button>
+        <button id="btn-select" class="btn ghost">레벨 선택</button>
+      </div>
+      <p class="small" id="title-msg">소리가 나와요 · 🔊 버튼으로 끌 수 있어요</p>
+    </div>
+  </div>
+
+  <div id="select" class="screen hidden">
+    <div class="card wide">
+      <div class="topbar"><button id="back-title" class="btn ghost tiny">← 처음으로</button><div id="total-stars"></div></div>
+      <h2>레벨 선택</h2>
+      <div id="chapters"></div>
+    </div>
+  </div>
+
+  <div id="clear" class="screen hidden clearbg">
+    <div class="card">
+      <div class="eyebrow" id="clear-eyebrow"></div>
+      <h1 id="clear-title"></h1>
+      <div id="clear-stars"></div>
+      <p class="lead" id="clear-lead"></p>
+      <div class="btns">
+        <button id="next" class="btn">다음 →</button>
+        <button id="retry" class="btn ghost">다시 하기</button>
+        <button id="clear-select" class="btn ghost">레벨 선택</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ending" class="screen hidden">
+    <div class="card">
+      <div class="eyebrow">THE END</div>
+      <h1>모든 길을 건넜어요</h1>
+      <p class="lead">눈이 보여 준 길이 곧 진짜 길이었어요.<br>착시를 마음껏 부린 당신은 훌륭한 길잡이예요.</p>
+      <p class="lead" id="ending-lead"></p>
+      <button id="ending-select" class="btn">레벨 선택으로</button>
+    </div>
+  </div>
+
+  <div id="chapcard"><div class="n"></div><div class="t"></div></div>
+  <div id="fade"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

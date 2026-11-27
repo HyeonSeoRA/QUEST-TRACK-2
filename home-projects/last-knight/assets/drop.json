@@ -1,0 +1,473 @@
+{
+  "format": "lectio-drop",
+  "version": 1,
+  "note": "각 에셋은 path 위치에 있어요. anims 는 가로 한 줄 스프라이트 시트의 프레임 정보예요.",
+  "credits": "CREDITS.md",
+  "assets": [
+    {
+      "slug": "admurin-enemy-galore-1-armored-golem",
+      "title": "갑옷 골렘",
+      "titleEn": "Armored Golem",
+      "kind": "sprite",
+      "role": "enemy",
+      "path": "admurin-enemy-galore-1-armored-golem/",
+      "files": [
+        "armored-golem_idle.png",
+        "armored-golem_run.png",
+        "armored-golem_attack.png",
+        "armored-golem_hit.png"
+      ],
+      "multi": true,
+      "style": "pixel",
+      "pixelArt": true,
+      "pixelSize": 32,
+      "width": 31,
+      "height": 32,
+      "tile": null,
+      "anims": [
+        {
+          "key": "idle",
+          "dir": null,
+          "file": "armored-golem_idle.png",
+          "fw": 31,
+          "fh": 32,
+          "frames": 4,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "run",
+          "dir": null,
+          "file": "armored-golem_run.png",
+          "fw": 31,
+          "fh": 32,
+          "frames": 4,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "attack",
+          "dir": null,
+          "file": "armored-golem_attack.png",
+          "fw": 31,
+          "fh": 32,
+          "frames": 11,
+          "fps": 10,
+          "loop": false
+        },
+        {
+          "key": "hit",
+          "dir": null,
+          "file": "armored-golem_hit.png",
+          "fw": 31,
+          "fh": 32,
+          "frames": 5,
+          "fps": 10,
+          "loop": false
+        }
+      ],
+      "layers": null,
+      "durationMs": null,
+      "loop": false,
+      "bpm": null,
+      "license": "CC-BY-4.0",
+      "creditRequired": true,
+      "creator": "Admurin",
+      "sourceUrl": "https://opengameart.org/content/enemy-galore-i",
+      "attribution": "Enemy Galore I by Admurin (https://admurin.itch.io/) - CC-BY 4.0 - https://opengameart.org/content/enemy-galore-i"
+    },
+    {
+      "slug": "admurin-pixel-art-bosses-gollux",
+      "title": "바위 거인 보스",
+      "titleEn": "Gollux",
+      "kind": "sprite",
+      "role": "enemy",
+      "path": "admurin-pixel-art-bosses-gollux/",
+      "files": [
+        "gollux_idle.png",
+        "gollux_walk.png",
+        "gollux_attack.png",
+        "gollux_hit.png"
+      ],
+      "multi": true,
+      "style": "pixel",
+      "pixelArt": true,
+      "pixelSize": 128,
+      "width": 108,
+      "height": 92,
+      "tile": null,
+      "anims": [
+        {
+          "key": "idle",
+          "dir": null,
+          "file": "gollux_idle.png",
+          "fw": 108,
+          "fh": 92,
+          "frames": 5,
+          "fps": 12,
+          "loop": true
+        },
+        {
+          "key": "walk",
+          "dir": null,
+          "file": "gollux_walk.png",
+          "fw": 108,
+          "fh": 92,
+          "frames": 8,
+          "fps": 12,
+          "loop": true
+        },
+        {
+          "key": "attack",
+          "dir": null,
+          "file": "gollux_attack.png",
+          "fw": 108,
+          "fh": 92,
+          "frames": 19,
+          "fps": 12,
+          "loop": false
+        },
+        {
+          "key": "hit",
+          "dir": null,
+          "file": "gollux_hit.png",
+          "fw": 108,
+          "fh": 92,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        }
+      ],
+      "layers": null,
+      "durationMs": null,
+      "loop": false,
+      "bpm": null,
+      "license": "CC-BY-4.0",
+      "creditRequired": true,
+      "creator": "Admurin",
+      "sourceUrl": "https://opengameart.org/content/pixel-art-bosses",
+      "attribution": "Pixel Art Bosses by Admurin (https://admurin.itch.io/) - CC-BY 4.0 - https://opengameart.org/content/pixel-art-bosses"
+    },
+    {
+      "slug": "ansimuz-gothicvania-patreon-collection-flying-demon",
+      "title": "날개 악마 보스",
+      "titleEn": "Flying Demon",
+      "kind": "sprite",
+      "role": "enemy",
+      "path": "ansimuz-gothicvania-patreon-collection-flying-demon/",
+      "files": [
+        "flying-demon_idle.png",
+        "flying-demon_attack.png"
+      ],
+      "multi": true,
+      "style": "pixel",
+      "pixelArt": true,
+      "pixelSize": 32,
+      "width": 156,
+      "height": 125,
+      "tile": null,
+      "anims": [
+        {
+          "key": "idle",
+          "dir": null,
+          "file": "flying-demon_idle.png",
+          "fw": 156,
+          "fh": 125,
+          "frames": 6,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "attack",
+          "dir": null,
+          "file": "flying-demon_attack.png",
+          "fw": 221,
+          "fh": 170,
+          "frames": 11,
+          "fps": 14,
+          "loop": false
+        }
+      ],
+      "layers": null,
+      "durationMs": null,
+      "loop": false,
+      "bpm": null,
+      "license": "CC0",
+      "creditRequired": false,
+      "creator": "Luis Zuno (ansimuz)",
+      "sourceUrl": "https://opengameart.org/content/gothicvania-patreons-collection",
+      "attribution": null
+    },
+    {
+      "slug": "ansimuz-sunny-land-opossum",
+      "title": "주머니쥐",
+      "titleEn": "Opossum",
+      "kind": "sprite",
+      "role": "enemy",
+      "path": "ansimuz-sunny-land-opossum/opossum_walk.png",
+      "files": [
+        "opossum_walk.png"
+      ],
+      "multi": false,
+      "style": "pixel",
+      "pixelArt": true,
+      "pixelSize": 16,
+      "width": 35,
+      "height": 26,
+      "tile": null,
+      "anims": [
+        {
+          "key": "walk",
+          "dir": null,
+          "file": "opossum_walk.png",
+          "fw": 35,
+          "fh": 26,
+          "frames": 6,
+          "fps": 10,
+          "loop": true
+        }
+      ],
+      "layers": null,
+      "durationMs": null,
+      "loop": false,
+      "bpm": null,
+      "license": "CC0",
+      "creditRequired": false,
+      "creator": "Luis Zuno (ansimuz)",
+      "sourceUrl": "https://opengameart.org/content/sunny-land-2d-pixel-art-pack",
+      "attribution": null
+    },
+    {
+      "slug": "calciumtrice-animated-characters-green-slime",
+      "title": "초록 슬라임",
+      "titleEn": "Green Slime",
+      "kind": "sprite",
+      "role": "enemy",
+      "path": "calciumtrice-animated-characters-green-slime/",
+      "files": [
+        "green-slime_idle.png",
+        "green-slime_walk.png",
+        "green-slime_attack.png",
+        "green-slime_death.png",
+        "green-slime_wave.png"
+      ],
+      "multi": true,
+      "style": "pixel",
+      "pixelArt": true,
+      "pixelSize": 32,
+      "width": 22,
+      "height": 15,
+      "tile": null,
+      "anims": [
+        {
+          "key": "idle",
+          "dir": null,
+          "file": "green-slime_idle.png",
+          "fw": 22,
+          "fh": 15,
+          "frames": 10,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "walk",
+          "dir": null,
+          "file": "green-slime_walk.png",
+          "fw": 22,
+          "fh": 15,
+          "frames": 10,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "attack",
+          "dir": null,
+          "file": "green-slime_attack.png",
+          "fw": 22,
+          "fh": 15,
+          "frames": 10,
+          "fps": 14,
+          "loop": false
+        },
+        {
+          "key": "death",
+          "dir": null,
+          "file": "green-slime_death.png",
+          "fw": 22,
+          "fh": 15,
+          "frames": 10,
+          "fps": 10,
+          "loop": false
+        },
+        {
+          "key": "wave",
+          "dir": null,
+          "file": "green-slime_wave.png",
+          "fw": 22,
+          "fh": 15,
+          "frames": 10,
+          "fps": 10,
+          "loop": true
+        }
+      ],
+      "layers": null,
+      "durationMs": null,
+      "loop": false,
+      "bpm": null,
+      "license": "CC-BY-3.0",
+      "creditRequired": true,
+      "creator": "Calciumtrice",
+      "sourceUrl": "https://opengameart.org/content/animated-slime",
+      "attribution": "Animated Slime by Calciumtrice (CC-BY 3.0) https://opengameart.org/content/animated-slime"
+    },
+    {
+      "slug": "pixivan-knight-hero-platformer-knight-hero",
+      "title": "기사 영웅",
+      "titleEn": "Knight Hero",
+      "kind": "sprite",
+      "role": "character",
+      "path": "pixivan-knight-hero-platformer-knight-hero/",
+      "files": [
+        "knight-hero_idle.png",
+        "knight-hero_walk.png",
+        "knight-hero_run.png",
+        "knight-hero_jump.png",
+        "knight-hero_fall.png",
+        "knight-hero_attack.png",
+        "knight-hero_attack_2.png",
+        "knight-hero_attack_3.png",
+        "knight-hero_hit.png",
+        "knight-hero_hit_2.png",
+        "knight-hero_roll.png"
+      ],
+      "multi": true,
+      "style": "pixel",
+      "pixelArt": true,
+      "pixelSize": 1,
+      "width": 22,
+      "height": 24,
+      "tile": null,
+      "anims": [
+        {
+          "key": "idle",
+          "dir": null,
+          "file": "knight-hero_idle.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 5,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "walk",
+          "dir": null,
+          "file": "knight-hero_walk.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 6,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "run",
+          "dir": null,
+          "file": "knight-hero_run.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 6,
+          "fps": 14,
+          "loop": true
+        },
+        {
+          "key": "jump",
+          "dir": null,
+          "file": "knight-hero_jump.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 4,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "fall",
+          "dir": null,
+          "file": "knight-hero_fall.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 4,
+          "fps": 10,
+          "loop": true
+        },
+        {
+          "key": "attack",
+          "dir": null,
+          "file": "knight-hero_attack.png",
+          "fw": 40,
+          "fh": 30,
+          "frames": 10,
+          "fps": 14,
+          "loop": false
+        },
+        {
+          "key": "attack",
+          "dir": "2",
+          "file": "knight-hero_attack_2.png",
+          "fw": 40,
+          "fh": 30,
+          "frames": 12,
+          "fps": 14,
+          "loop": false
+        },
+        {
+          "key": "attack",
+          "dir": "3",
+          "file": "knight-hero_attack_3.png",
+          "fw": 40,
+          "fh": 30,
+          "frames": 8,
+          "fps": 14,
+          "loop": false
+        },
+        {
+          "key": "hit",
+          "dir": null,
+          "file": "knight-hero_hit.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        {
+          "key": "hit",
+          "dir": "2",
+          "file": "knight-hero_hit_2.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        {
+          "key": "roll",
+          "dir": null,
+          "file": "knight-hero_roll.png",
+          "fw": 22,
+          "fh": 24,
+          "frames": 11,
+          "fps": 10,
+          "loop": false
+        }
+      ],
+      "layers": null,
+      "durationMs": null,
+      "loop": false,
+      "bpm": null,
+      "license": "CC0",
+      "creditRequired": false,
+      "creator": "PixiVan",
+      "sourceUrl": "https://opengameart.org/content/knight-hero-platformer-animation-pack",
+      "attribution": null
+    }
+  ]
+}
