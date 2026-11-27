@@ -6,6 +6,7 @@
 const Sfx = (() => {
   let ac = null, master = null, noiseBuf = null;
   let muted = false;
+  let vol = 0.45;            // 설정의 음량
 
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -13,7 +14,7 @@ const Sfx = (() => {
     if (!AC) return;
     ac = new AC();
     master = ac.createGain();
-    master.gain.value = 0.45;
+    master.gain.value = vol;
     master.connect(ac.destination);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -60,6 +61,7 @@ const Sfx = (() => {
   return {
     init,
     toggleMute() { muted = !muted; return muted; },
+    setVolume(v) { vol = v; if (master) master.gain.value = v; },
     slash(big) {
       noise(big ? 0.22 : 0.14, { freq: 4000, to: 700, q: 0.7, vol: big ? 0.5 : 0.35 });
     },

@@ -34,10 +34,11 @@ function dust(x, n = 8, color = ['#6a5a48', '#9a8a70']) {
 
 // 하늘에서 떨어지는 가시 (붉은 경고 후 떨어짐)
 function spikeDrop(boss, x, warn) {
+  warn *= boss.g.diff.warn;      // 지옥 모드는 예고가 짧아요
   FX.add(new GroundWarnFx(x, 22, warn, '#ff3030'), true);
   FX.add(new PathFx([[x, 0], [x, GROUND - 4]], warn, 'danger', null, 1));
   boss.spawn(Haz.shot('shard', x, -20, 0, (GROUND + 20) / warn, {
-    floorDie: true, parryable: false, dmg: 15, life: warn + 0.5,
+    floorDie: true, parryable: false, dmg: 15, life: warn + 0.5, noScale: true,
     onEnd: h => { FX.burst(h.x, GROUND - 2, 8, { angle: -Math.PI / 2, spread: 2, color: ['#8a6a44', '#3a2a1a'], glow: false, min: 40, max: 140, grav: 500 }); },
   }));
 }
@@ -52,12 +53,13 @@ class BoneWarden extends Boss {
       maxHp: 650, maxPosture: 100, hw: 66, hh: 124, headX: 12, headY: -132, aura: '#ff5a5a',
     });
     this.skills = [
-      { fn: this.claw, name: '할퀴기 연타', kind: 'parry', w: 3 },
+      { fn: this.claw, name: '할퀴기 연타', kind: this.hell ? 'mix' : 'parry', w: 3 },
       { fn: this.boneThrow, name: '뼈 던지기', kind: 'parry', w: 2 },
       { fn: this.burrow, name: '땅속 이동', kind: 'danger', w: 1.4 },
       { fn: this.leap, name: '도약 내려찍기', kind: 'danger', w: 1.5 },
-      { fn: this.spikeLine, name: '뼈 가시 행렬', kind: 'danger', w: 2, phase: 2 },
-      { fn: this.summon, name: '해골 소환', kind: 'danger', now: true, w: 1.2, phase: 2, when() { return this.g.minions.length < 2; } },
+      { fn: this.spikeLine, name: '뼈 가시 행렬', kind: 'danger', w: 2, phase: this.hell ? 1 : 2 },
+      { fn: this.summon, name: '해골 소환', kind: 'danger', now: true, w: 1.2, phase: 2, when() { return this.g.minions.length < (this.hell ? 3 : 2); } },
+      { fn: this.doubleLeap, name: '연속 도약', kind: 'danger', w: 1.4, hell: true },
     ];
   }
   tick() {
@@ -80,17 +82,20 @@ class BoneWarden extends Boss {
   // 할퀴기 연타 (패링 가능)
   *claw() {
     yield* this.closeIn(80, 95, 2.2, 'walk');
-    const hits = this.phase === 2 ? 3 : 2;
+    const hits = (this.phase === 2 ? 3 : 2) + (this.hell ? 1 : 0);
     for (let i = 0; i < hits; i++) {
       this.face();
       this.manualFrame = 2;
-      this.tell('parry');
-      const wt = i === 0 ? 0.5 : 0.36;
-      this.warnBox(50, -70, 80, 100, wt, 'parry');
+      // 지옥: 마지막 일격은 패링이 안 되는 붉은 공격이고, 박자도 들쭉날쭉해요
+      const trap = this.hell && i === hits - 1;
+      this.tell(trap ? 'danger' : 'parry');
+      let wt = i === 0 ? 0.5 : 0.36;
+      if (this.hell && i > 0) wt += rand(-0.05, 0.16);
+      this.warnBox(50, -70, 80, 100, wt, trap ? 'danger' : 'parry');
       yield wt;
       this.manualFrame = 0;
       this.vx = this.facing * 220;
-      this.spawn(Haz.melee(this, 50, -70, 80, 100, 13, { posture: 22 }));
+      this.spawn(Haz.melee(this, 50, -70, 80, 100, trap ? 16 : 13, { posture: 22, parryable: !trap }));
       clawFx(this.x + this.facing * 50, this.y - 80, this.facing);
       Sfx.whiff();
       yield 0.12;
@@ -109,7 +114,7 @@ class BoneWarden extends Boss {
     this.manualFrame = 2;
     this.tell('parry');
     // 던질 길을 미리 정하고 포물선으로 보여줘요
-    const n = this.phase === 2 ? 5 : 3;
+    const n = (this.phase === 2 ? 5 : 3) + (this.hell ? 2 : 0);
     const vxs = [];
     for (let i = 0; i < n; i++) {
       const dx = this.player.x - this.x;
@@ -192,18 +197,29 @@ class BoneWarden extends Boss {
     this.tell('danger');
     this.manualFrame = 2;
     this.warnLane(this.x, this.x + this.facing * 610, 50, 1.4);
+    if (this.hell) this.warnLane(this.x, this.x - this.facing * 610, 50, 1.4);   // 지옥: 뒤쪽에서도 솟아요
     yield 0.5;
     this.manualFrame = 0;
     FX.shake(3, 0.4);
     const dir = this.facing;
     for (let i = 1; i <= 10; i++) {
       const px = this.x + dir * (30 + i * 55);
-      if (px < 10 || px > ARENA_W - 10) break;
-      this.spawn(Haz.eruption(this.g, px, 44, 48, 0.35, 'bone', { dmg: 15 }));
+      const bx = this.x - dir * (30 + i * 55);
+      const inF = px >= 10 && px <= ARENA_W - 10, inB = this.hell && bx >= 10 && bx <= ARENA_W - 10;
+      if (!inF && !inB) break;
+      if (inF) this.spawn(Haz.eruption(this.g, px, 44, 48, 0.35, 'bone', { dmg: 15 }));
+      if (inB) this.spawn(Haz.eruption(this.g, bx, 44, 48, 0.35, 'bone', { dmg: 15 }));
       yield 0.09;
     }
     this.manualFrame = -1;
     yield 0.6;
+  }
+
+  // 지옥 전용: 도약 내려찍기를 연달아 두 번 (피하기)
+  *doubleLeap() {
+    yield* this.leap();
+    this.face();
+    yield* this.leap();
   }
 
   // 해골 졸개 소환 (2페이즈)
@@ -238,6 +254,7 @@ class LanternWraith extends Boss {
     this.alpha = 0;
     this.skills = [
       { fn: this.soulFan, name: '영혼탄 부채꼴', kind: 'parry', w: 3 },
+      { fn: this.curseChain, name: '저주 연쇄', kind: 'danger', w: 1.6, hell: true },
       { fn: this.dive, name: '등불 강하', kind: 'danger', now: true, w: 1.6 },
       { fn: this.phantoms, name: '분신 돌진', kind: 'parry', w: 2 },
       { fn: this.curses, name: '저주의 원', kind: 'danger', w: 1.6 },
@@ -294,12 +311,12 @@ class LanternWraith extends Boss {
   *soulFan() {
     yield* this.drift();
     this.tell('parry', this.lantern());
-    const volleys = this.phase === 2 ? 2 : 1;
+    const volleys = (this.phase === 2 ? 2 : 1) + (this.hell ? 1 : 0);
     for (let v = 0; v < volleys; v++) {
       this.face();
       const lp = this.lantern();
       const a0 = Math.atan2(this.player.y - 22 - lp.y, this.player.x - lp.x);
-      const n = 5;
+      const n = this.hell ? 7 : 5;
       // 다섯 갈래 길을 먼저 보여줘요
       for (let i = 0; i < n; i++) this.warnLine(lp.x, lp.y, a0 + (i - (n - 1) / 2) * 0.17 + (v % 2) * 0.085, 260, 0.5, 'parry');
       yield 0.5;
@@ -350,7 +367,7 @@ class LanternWraith extends Boss {
     FX.shake(8, 0.35);
     slamFx(this.x, 'rgba(190,90,255,0.9)', 1.1);
     FX.add(new RaysFx(this.x, GROUND - 10, 12, 140, '#c060ff', 0.5, 0.06));
-    const sp = this.phase === 2 ? 330 : 270;
+    const sp = (this.phase === 2 ? 330 : 270) + (this.hell ? 40 : 0);
     this.spawn(Haz.wave(this.x + 24, 1, sp, '#c060ff'));
     this.spawn(Haz.wave(this.x - 24, -1, sp, '#c060ff'));
     this.invuln = false;
@@ -363,7 +380,7 @@ class LanternWraith extends Boss {
   *phantoms() {
     this.tell('parry');
     yield 0.3;
-    const n = this.phase === 2 ? 4 : 3;
+    const n = (this.phase === 2 ? 4 : 3) + (this.hell ? 1 : 0);
     const boss = this;
     for (let i = 0; i < n; i++) {
       const fromRight = i % 2 === 0 ? this.player.x < this.x : this.player.x >= this.x;
@@ -375,7 +392,7 @@ class LanternWraith extends Boss {
       Sfx.tellParry();
       let after = 0;
       this.spawn(new Hazard({
-        x: sx, y: cy, w: 40, h: 64, vx: dir * 560, delay: 0.55, life: 2.4, dmg: 13, posture: 18, light: 'rgba(180,100,255,0.7)', lightW: 50,
+        x: sx, y: cy, w: 40, h: 64, vx: dir * 560, delay: 0.55 / this.tk, life: 2.4, dmg: 13, posture: 18, light: 'rgba(180,100,255,0.7)', lightW: 50,
         kind: 'phantom',
         tick(h, dt) {
           if (h.t > h.delay) {
@@ -403,11 +420,25 @@ class LanternWraith extends Boss {
   *curses() {
     this.tell('danger', this.lantern());
     yield 0.35;
-    const n = this.phase === 2 ? 5 : 3;
+    const n = (this.phase === 2 ? 5 : 3) + (this.hell ? 2 : 0);
     for (let i = 0; i < n; i++) {
       this.spawn(Haz.eruption(this.g, this.player.x, 44, 150, 0.75, 'curse', { dmg: 16 }));
       Sfx.magic();
       yield 0.45;
+    }
+    yield 0.6;
+  }
+
+  // 지옥 전용: 기사가 달려가는 앞쪽을 노려 빛기둥이 빠르게 이어져요 (피하기)
+  *curseChain() {
+    this.tell('danger', this.lantern());
+    yield 0.35;
+    const p = this.player;
+    for (let i = 0; i < 7; i++) {
+      const x = clamp(p.x + p.vx * 0.4, 20, ARENA_W - 20);
+      this.spawn(Haz.eruption(this.g, x, 44, 150, 0.6, 'curse', { dmg: 16 }));
+      Sfx.magic();
+      yield 0.28;
     }
     yield 0.6;
   }
@@ -453,7 +484,7 @@ class Nightmare extends Boss {
       { fn: this.meteors, name: '푸른 유성', kind: 'danger', w: 1.6 },
       { fn: this.wisps, name: '도깨비불', kind: 'parry', w: 2 },
       { fn: this.flameRing, name: '불꽃 고리', kind: 'danger', w: 1.6, phase: 2 },
-      { fn: this.tripleCharge, name: '3연속 돌진', kind: 'parry', w: 1.6, phase: 2 },
+      { fn: this.tripleCharge, name: '3연속 돌진', kind: 'parry', w: 1.6, phase: this.hell ? 1 : 2 },
     ];
   }
   onInterrupt() { super.onInterrupt(); this.charging = false; }
@@ -549,7 +580,7 @@ class Nightmare extends Boss {
     this.vy = -520;
     yield 0.05;
     while (this.y < GROUND - 0.5 || this.vy < 0) yield 0;
-    const waves = this.phase === 2 ? 2 : 1;
+    const waves = (this.phase === 2 ? 2 : 1) + (this.hell ? 1 : 0);
     for (let i = 0; i < waves; i++) {
       Sfx.boom();
       FX.shake(8, 0.3);
@@ -570,7 +601,7 @@ class Nightmare extends Boss {
     this.anim.play('idle', 2.5);
     Sfx.roar();
     yield 0.55;
-    const n = this.phase === 2 ? 9 : 6;
+    const n = (this.phase === 2 ? 9 : 6) + (this.hell ? 3 : 0);
     for (let i = 0; i < n; i++) {
       const x = i === 0 ? this.player.x : clamp(this.player.x + rand(-230, 230), 20, ARENA_W - 20);
       this.spawn(Haz.meteor(this.g, x, 0.9, '#40e0ff', { slant: rand(-130, -40), core: '#e0ffff' }));
@@ -584,7 +615,7 @@ class Nightmare extends Boss {
   *wisps() {
     this.face();
     this.tell('parry');
-    const n = this.phase === 2 ? 5 : 3;
+    const n = (this.phase === 2 ? 5 : 3) + (this.hell ? 2 : 0);
     const orbs = [];
     const boss = this;
     for (let i = 0; i < n; i++) {
@@ -613,7 +644,8 @@ class Nightmare extends Boss {
       const a = Math.atan2(this.player.y - 24 - o.y, this.player.x - o.x);
       this.warnLine(o.x, o.y, a, 320, 0.24, 'parry');
       yield 0.24;
-      o.vx = Math.cos(a) * 270; o.vy = Math.sin(a) * 270;
+      const sk = this.g.diff.shot;
+      o.vx = Math.cos(a) * 270 * sk; o.vy = Math.sin(a) * 270 * sk;
       FX.add(new GlintFx(o.x, o.y, '#ffd84a', 14, 0.25));
       Sfx.fire();
       yield 0.1;
@@ -626,7 +658,7 @@ class Nightmare extends Boss {
     this.tell('danger');
     this.anim.play('idle', 2.5);
     yield 0.45;
-    for (let d = 70; d <= 330; d += 65) {
+    for (let d = 70; d <= 330; d += this.hell ? 55 : 65) {
       this.spawn(Haz.eruption(this.g, this.x + d, 40, 110, 0.4, 'blue', { dmg: 16 }));
       this.spawn(Haz.eruption(this.g, this.x - d, 40, 110, 0.4, 'blue', { dmg: 16 }));
       yield 0.14;
@@ -652,7 +684,8 @@ class HellBeast extends Boss {
       { fn: this.march, name: '불기둥 행진', kind: 'danger', w: 1.6 },
       { fn: this.breath, name: '화염 숨결', kind: 'danger', w: 1.8, when() { return this.dist() < 260; } },
       { fn: this.teleport, name: '불꽃 순간이동', kind: 'mix', now: true, w: 1.5 },
-      { fn: this.swipes, name: '손톱 연타', kind: 'parry', w: 2.2, when() { return this.dist() < 110; } },
+      { fn: this.swipes, name: '손톱 연타', kind: this.hell ? 'mix' : 'parry', w: 2.2, when() { return this.dist() < 110; } },
+      { fn: this.infernoCross, name: '불기둥 교차', kind: 'danger', w: 1.7, hell: true },
       { fn: this.lavaRain, name: '용암 비', kind: 'danger', w: 1.5, phase: 2 },
     ];
   }
@@ -690,11 +723,11 @@ class HellBeast extends Boss {
     this.anim.play('shoot', 1, true);
     this.tell('parry', this.hand());
     // 쏠 방향을 먼저 정해서 보여줘요
-    const n = this.phase === 2 ? 5 : 3;
+    const n = (this.phase === 2 ? 5 : 3) + (this.hell ? 2 : 0);
     const h0 = this.hand();
     const aims = [];
     for (let i = 0; i < n; i++) {
-      const spread = this.phase === 2 ? (i - (n - 1) / 2) * 0.12 : 0;
+      const spread = this.phase === 2 || this.hell ? (i - (n - 1) / 2) * 0.12 : 0;
       aims.push(Math.atan2(this.player.y - 22 - h0.y, this.player.x - h0.x) + spread);
       this.warnLine(h0.x, h0.y, aims[i], 380, 0.5 + i * 0.3 + 0.1, 'parry');
     }
@@ -719,7 +752,7 @@ class HellBeast extends Boss {
     this.anim.play('shoot', 1, true);
     this.tell('danger');
     yield 0.4;
-    const n = this.phase === 2 ? 4 : 3;
+    const n = (this.phase === 2 ? 4 : 3) + (this.hell ? 2 : 0);
     for (let i = 0; i < n; i++) {
       this.spawn(Haz.eruption(this.g, this.player.x, 40, 150, 0.7, 'fire', { dmg: 18 }));
       yield 0.5;
@@ -733,15 +766,16 @@ class HellBeast extends Boss {
     this.face();
     this.tell('danger');
     this.anim.play('shoot', 1, true);
+    const both = this.phase === 2 || this.hell;
     this.warnLane(this.x + this.facing * 70, this.x + this.facing * 760, 60, 1.6);
-    if (this.phase === 2) this.warnLane(this.x - this.facing * 70, this.x - this.facing * 760, 60, 1.6);
+    if (both) this.warnLane(this.x - this.facing * 70, this.x - this.facing * 760, 60, 1.6);
     yield 0.5;
     const dir = this.facing;
     for (let i = 1; i <= 12; i++) {
       const d = 40 + i * 58;
       const px = this.x + dir * d;
       if (px > 10 && px < ARENA_W - 10) this.spawn(Haz.eruption(this.g, px, 40, 130, 0.4, 'fire', { dmg: 16 }));
-      if (this.phase === 2) {
+      if (both) {
         const bx = this.x - dir * d;
         if (bx > 10 && bx < ARENA_W - 10) this.spawn(Haz.eruption(this.g, bx, 40, 130, 0.4, 'fire', { dmg: 16 }));
       }
@@ -757,7 +791,7 @@ class HellBeast extends Boss {
     this.face();
     this.tell('danger');
     this.anim.play('shoot', 0.7, true);
-    const dur = this.phase === 2 ? 1.6 : 1.2;
+    const dur = (this.phase === 2 ? 1.6 : 1.2) + (this.hell ? 0.3 : 0);
     this.warnBox(110, -40, 160, 64, 0.55 + dur);
     yield 0.55;
     let t = 0, next = 0;
@@ -805,16 +839,19 @@ class HellBeast extends Boss {
 
   // 불붙은 손톱 2연타 (패링 가능)
   *swipes() {
-    const n = this.phase === 2 ? 3 : 2;
+    const n = (this.phase === 2 ? 3 : 2) + (this.hell ? 1 : 0);
     for (let i = 0; i < n; i++) {
       this.face();
       this.anim.play('shoot', 1, true);
-      this.tell('parry', this.hand());
-      const wt = i === 0 ? 0.45 : 0.32;
-      this.warnBox(44, -60, 76, 96, wt, 'parry');
+      // 지옥: 마지막 일격은 패링이 안 되는 붉은 공격, 박자도 들쭉날쭉해요
+      const trap = this.hell && i === n - 1;
+      this.tell(trap ? 'danger' : 'parry', this.hand());
+      let wt = i === 0 ? 0.45 : 0.32;
+      if (this.hell && i > 0) wt += rand(-0.04, 0.15);
+      this.warnBox(44, -60, 76, 96, wt, trap ? 'danger' : 'parry');
       yield wt;
       this.vx = this.facing * 160;
-      this.spawn(Haz.melee(this, 44, -60, 76, 96, 14, { posture: 24 }));
+      this.spawn(Haz.melee(this, 44, -60, 76, 96, trap ? 17 : 14, { posture: 24, parryable: !trap }));
       clawFx(this.x + this.facing * 44, this.y - 76, this.facing, '#ff8a2a', 36);
       FX.burst(this.x + this.facing * 50, this.y - 60, 10, { color: ['#ff9a2a', '#ffd040'], min: 60, max: 160 });
       Sfx.whiff();
@@ -824,6 +861,26 @@ class HellBeast extends Boss {
     }
     this.anim.play('idle');
     yield 0.4;
+  }
+
+  // 지옥 전용: 불기둥이 두 줄로 엇갈려 솟아요 — 첫 줄 사이 빈틈에 서 있으면 두 번째 줄에 걸려요 (피하기)
+  *infernoCross() {
+    this.anim.play('shoot', 1, true);
+    this.tell('danger');
+    yield 0.45;
+    const cx = this.player.x;
+    const row = (offs, warn) => {
+      for (const o of offs) {
+        const x = cx + o;
+        if (x > 10 && x < ARENA_W - 10) this.spawn(Haz.eruption(this.g, x, 44, 150, warn, 'fire', { dmg: 18 }));
+      }
+    };
+    row([-200, -100, 0, 100, 200], 0.7);
+    yield 0.7;
+    row([-150, -50, 50, 150], 0.55);
+    yield 0.9;
+    this.anim.play('idle');
+    yield 0.5;
   }
 
   // 용암 비 (2페이즈, 피하기)
@@ -853,13 +910,14 @@ class SpikedDragon extends Boss {
       aura: '#ff9a3c', x: ARENA_W - 115, knock: 0.15,
     });
     this.skills = [
-      { fn: this.bite, name: '물어뜯기', kind: 'parry', w: 3, when() { return this.dist() > 90; } },
+      { fn: this.bite, name: '물어뜯기', kind: this.hell ? 'mix' : 'parry', w: 3, when() { return this.dist() > 90; } },
       { fn: this.slam, name: '내려치기', kind: 'danger', w: 2 },
       { fn: this.trample, name: '짓밟기', kind: 'danger', w: 4, when() { return this.dist() < 140; } },
       { fn: this.fireSpray, name: '화염 분사', kind: 'parry', w: 2 },
       { fn: this.spikeRain, name: '가시 비', kind: 'danger', w: 1.5 },
       { fn: this.tailSpikes, name: '꼬리 가시', kind: 'parry', w: 1.8 },
       { fn: this.volcano, name: '화산 낙하', kind: 'danger', w: 1.4, phase: 2 },
+      { fn: this.fury, name: '용의 격노', kind: 'mix', w: 1.6, phase: 2, hell: true },
     ];
   }
   tail() { return { x: this.x - this.facing * 120, y: this.y - 90 }; }
@@ -904,14 +962,16 @@ class SpikedDragon extends Boss {
   *bite() {
     yield* this.closeIn(200, 80, 2.5, 'walk');
     this.face();
-    const times = this.phase === 2 ? 2 : 1;
+    const times = (this.phase === 2 ? 2 : 1) + (this.hell ? 1 : 0);
     for (let i = 0; i < times; i++) {
-      this.tell('parry');
+      // 지옥: 마지막 물어뜯기는 패링이 안 되는 붉은 공격이에요
+      const trap = this.hell && i === times - 1;
+      this.tell(trap ? 'danger' : 'parry');
       this.anim.play('attack', 1.5, true);
       if (i > 0) this.anim.setFrame(5);
-      this.warnBox(150, -55, 130, 90, (9 - (i > 0 ? 5 : 0)) / 15, 'parry');
+      this.warnBox(150, -55, 130, 90, (9 - (i > 0 ? 5 : 0)) / 15, trap ? 'danger' : 'parry');
       yield* this.waitFrame(9);
-      this.spawn(Haz.melee(this, 150, -55, 130, 90, 22, { posture: 30, kb: 300 }));
+      this.spawn(Haz.melee(this, 150, -55, 130, 90, trap ? 25 : 22, { posture: 30, kb: 300, parryable: !trap }));
       const h = this.headPos();
       // 위아래로 닫히는 이빨 궤적
       const bx = h.x + this.facing * 40, by = h.y + 45;
@@ -945,7 +1005,7 @@ class SpikedDragon extends Boss {
     FX.punch(0.05, 0.3, ix, GROUND - 40);
     this.spawn(Haz.wave(ix + 30, 1, 330, '#ffa040'));
     this.spawn(Haz.wave(ix - 30, -1, 330, '#ffa040'));
-    const rocks = this.phase === 2 ? 7 : 4;
+    const rocks = (this.phase === 2 ? 7 : 4) + (this.hell ? 3 : 0);
     for (let i = 0; i < rocks; i++) spikeDrop(this, clamp(this.player.x + rand(-200, 200), 20, ARENA_W - 20), 0.8 + i * 0.08);
     yield* this.waitAnim();
     this.anim.play('idle');
@@ -957,14 +1017,14 @@ class SpikedDragon extends Boss {
     this.tell('danger');
     this.anim.play('strike', 1.6, true);
     this.warnBox(10, -35, 280, 70, 18 / (9 * 1.6));
-    if (this.phase === 2) this.warnWaves(this.x, 18 / (9 * 1.6) + 0.1, 420);
+    if (this.phase === 2 || this.hell) this.warnWaves(this.x, 18 / (9 * 1.6) + 0.1, 420);
     yield* this.waitFrame(18);
     this.spawn(Haz.melee(this, 10, -35, 280, 70, 20, { parryable: false, kb: 360 }));
     Sfx.boom();
     FX.shake(10, 0.4);
     slamFx(this.x - 60, 'rgba(255,160,60,0.9)', 1.1);
     slamFx(this.x + 60, 'rgba(255,160,60,0.9)', 1.1);
-    if (this.phase === 2) {
+    if (this.phase === 2 || this.hell) {
       this.spawn(Haz.wave(this.x + 140, 1, 300, '#ffa040'));
       this.spawn(Haz.wave(this.x - 140, -1, 300, '#ffa040'));
     }
@@ -978,7 +1038,7 @@ class SpikedDragon extends Boss {
     this.face();
     this.tell('parry');
     this.anim.play('attack', 1.2, true);
-    const n = this.phase === 2 ? 12 : 9;
+    const n = (this.phase === 2 ? 12 : 9) + (this.hell ? 3 : 0);
     // 훑고 지나갈 부채꼴 길
     const hh = this.headPos();
     for (let i = 0; i < n; i += 2) {
@@ -1011,7 +1071,7 @@ class SpikedDragon extends Boss {
     Sfx.roar();
     FX.shake(5, 1.0);
     yield 0.5;
-    const n = this.phase === 2 ? 18 : 12;
+    const n = (this.phase === 2 ? 18 : 12) + (this.hell ? 6 : 0);
     for (let i = 0; i < n; i++) {
       const x = i % 4 === 0 ? this.player.x : rand(this.g.camX + 20, this.g.camX + W - 20);
       spikeDrop(this, x, 0.75);
@@ -1027,7 +1087,7 @@ class SpikedDragon extends Boss {
     this.face();
     this.tell('parry', this.tail());
     // 날아갈 포물선을 미리 정해서 보여줘요
-    const n = this.phase === 2 ? 5 : 3;
+    const n = (this.phase === 2 ? 5 : 3) + (this.hell ? 2 : 0);
     const t0 = this.tail();
     const T = 0.9;
     const shots = [];
@@ -1053,12 +1113,19 @@ class SpikedDragon extends Boss {
   *volcano() {
     this.tell('danger');
     yield 0.4;
-    for (let i = 0; i < 10; i++) {
+    const n = this.hell ? 14 : 10;
+    for (let i = 0; i < n; i++) {
       const x = i % 3 === 0 ? this.player.x : clamp(this.player.x + rand(-260, 260), 20, ARENA_W - 20);
       this.spawn(Haz.meteor(this.g, x, 0.9, '#ff7a20', { slant: rand(-140, 140), dmg: 20 }));
       yield 0.16;
     }
     yield 0.7;
+  }
+
+  // 지옥 전용: 화산을 쏟아낸 직후 꼬리 가시까지 이어서 날려요 (2페이즈)
+  *fury() {
+    yield* this.volcano();
+    yield* this.tailSpikes();
   }
 }
 

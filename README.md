@@ -8,9 +8,12 @@ Claude Code 와 함께 웹 게임을 만들어 보는 코딩 작업실이에요.
 
 | 게임 | 설명 | 플레이 | 받기 |
 |---|---|---|---|
+| 🗝️ 한 방 한 방 던전 | 방을 하나씩 클리어하며 내려가는 도트 로그라이트 횡스크롤 액션 (마을(상점·여관·길드·낮밤), 전직 10종(전사→기사/배틀메이지/도적→2차 6종)과 퀘스트, 3연타·스킬·무적 대쉬, 해골·유령·천사 정예, 창에 꽉 차는 해상도) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/dungeon-one-hit/) · [설명](home-projects/dungeon-one-hit/README.md) | - |
 | ⚔️ 천인참 | 붉은 달이 뜬 성을 향해 홀로 걸어가는 검객의 횡스크롤 2D 도트 액션 (6개 챕터·우두머리 6명, 이야기와 대사, 체크포인트·등급·강화 선택, 방패병·궁수·화약쟁이 등 적 7종, 부드러운 빛과 블룸, 게임패드 지원, 잔향 있는 음악) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/thousand-slash/) · [설명](home-projects/thousand-slash/README.md) | - |
+| 🌙 최후의 기사 | 몰려오는 괴물 속에서 8분을 버티고 날개 악마를 쓰러뜨리는 도트 생존 액션 (자동 공격, 스킬 7가지·패시브 8가지, 보스 2종, 점수 경쟁) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/last-knight/) · [설명](home-projects/last-knight/README.md) | - |
 | ⚔️ 검은 서약 | 기사 한 명이 다섯 괴물과 싸우는 횡스크롤 2D 도트 액션 보스 러시 (참격 3연타·검기·패링·체간, 보스 5마리, 한국어/English) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/oathbound/) · [설명](home-projects/oathbound/README.md) | - |
 | 🏮 등불 원정대 | 동료 3명과 네 개의 땅을 지나 잿빛 왕을 쓰러뜨리는 도트 2D 턴제 RPG (직업 6개, 몬스터 26종, 우두머리 4명, 장비·상점·사건) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/week-05/lantern-quest/) · [설명](week-05/lantern-quest/README.md) | - |
+| 🧭 착시 산책 | 세상을 돌려 떨어진 길이 이어져 보이게 만들면 그 길을 건널 수 있는 Three.js 착시 퍼즐 (3개 장·레벨 10개, 계단·회전 손잡이, 힌트·별 평가, 합성 배경음) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/illusion-walk/) · [설명](home-projects/illusion-walk/README.md) | - |
 | 🏫 제7교시 | 수업 중 잠들었다 깨어난 폐교에서 살아남는 3D 공포 롤플레잉 게임 (스토리, 전투, 레벨업, 엔딩 3개, 구글 로그인) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/seventh-period/) · [설명](home-projects/seventh-period/README.md) | [exe](https://github.com/HyeonSeoRA/QUEST-TRACK-2/releases/latest/download/seventh-period.exe) |
 | 🎧 비트 러너 | 박자에 맞춰 적을 베며 세상의 노래를 되찾는 리듬 액션 RPG (Phaser 3, 3장 9스테이지, 레벨·장비·상점, 이야기와 보스) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/beat-runner/) · [설명](home-projects/beat-runner/README.md) | [exe](https://github.com/HyeonSeoRA/QUEST-TRACK-2/releases/latest/download/beat-runner.exe) |
 | ⛏️ 마인크래프트 | 마인크래프트를 따라 만든 3D 블록 게임 (서바이벌·크리에이티브, 제작, 낮과 밤) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/week-02/minecraft/) · [설명](week-02/minecraft/README.md) | [exe](https://github.com/HyeonSeoRA/QUEST-TRACK-2/releases/latest/download/minecraft.exe) |
@@ -43,8 +46,11 @@ QUEST-TRACK-2/
 │  └─ lantern-quest/          ← 등불 원정대
 └─ home-projects/             ← 집에서 만든 작품
    ├─ beat-runner/            ← 비트 러너
+   ├─ dungeon-one-hit/        ← 한 방 한 방 던전
    ├─ oathbound/              ← 검은 서약
+   ├─ illusion-walk/          ← 착시 산책
    ├─ haunted-maze/           ← 망령의 미로
+   ├─ last-knight/            ← 최후의 기사
    ├─ rhythm-fighter/         ← 리듬 파이터
    ├─ seventh-period/         ← 제7교시
    └─ stellar-miner/          ← 스텔라 마이너

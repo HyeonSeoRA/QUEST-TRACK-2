@@ -18,6 +18,16 @@ const TAU = Math.PI * 2;
 // 오른쪽을 볼 때의 각도를 왼쪽을 볼 때 각도로 뒤집기
 const mirrorA = (a, facing) => (facing > 0 ? a : Math.PI - a);
 
+// 이펙트 목록을 갱신하면서 끝난 것은 제자리에서 빼요 (매 프레임 새 배열을 만들지 않아요)
+function pruneList(arr, dt) {
+  let n = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const e = arr[i];
+    if (e.update(dt) !== false) arr[n++] = e;
+  }
+  arr.length = n;
+}
+
 const FX = {
   parts: [],
   list: [],       // 모양 이펙트 (고리, 칼자국, 경고 등)
@@ -42,10 +52,13 @@ const FX = {
   // kind: 'sq' 네모 / 'spark' 속도 방향으로 늘어난 불티 / 'smoke' 퍼지는 연기 / 'orb' 둥근 빛
   particle(o) {
     if (this.quality < 1 && Math.random() > this.quality) return o;   // 느린 컴퓨터에서는 일부만 만들어요
-    const p = Object.assign({
-      x: 0, y: 0, vx: 0, vy: 0, life: 0.5, t: 0, size: 2, color: '#fff',
-      grav: 0, drag: 0, glow: false, shrink: true, floor: true, kind: 'sq', grow: 0,
-    }, o);
+    // (Object.assign 은 파티클이 많을 때 느려서 직접 채워요)
+    const p = {
+      x: o.x || 0, y: o.y || 0, vx: o.vx || 0, vy: o.vy || 0,
+      life: o.life === undefined ? 0.5 : o.life, t: 0, size: o.size === undefined ? 2 : o.size,
+      color: o.color || '#fff', grav: o.grav || 0, drag: o.drag || 0,
+      glow: !!o.glow, shrink: o.shrink !== false, floor: o.floor !== false, kind: o.kind || 'sq', grow: o.grow || 0,
+    };
     this.parts.push(p);
     return p;
   },
@@ -103,16 +116,18 @@ const FX = {
 
   chroma(a) { this.chromaA = Math.max(this.chromaA, a); },
   kick(dx, dy) { this.kickX += dx; this.kickY += dy; },
-  impact(t) { this.impactT = Math.max(this.impactT, t); },
+  impact(t) { if (Settings.data.flash) this.impactT = Math.max(this.impactT, t); },
 
   add(e, behind) { (behind ? this.back : this.list).push(e); return e; },
 
   shake(a, t) {
+    a *= Settings.data.shake;
+    if (a <= 0) return;
     this.shakeA = Math.max(this.shakeA, a);
     this.shakeT = Math.max(this.shakeT, t);
   },
 
-  flash(color, t) { this.flashColor = color; this.flashT = t; this.flashMax = t; },
+  flash(color, t) { if (!Settings.data.flash) return; this.flashColor = color; this.flashT = t; this.flashMax = t; },
 
   // 스킬 이름표: kind = 'parry' 패링 / 'danger' 회피 / 'mix' 패링·회피 섞임
   callout(pos, name, kind, life = 1.4) {
@@ -126,20 +141,25 @@ const FX = {
   },
 
   update(dt) {
-    for (const p of this.parts) {
+    const ps = this.parts;
+    let n = 0;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
       p.t += dt;
+      if (p.t >= p.life) continue;                     // 수명이 끝난 건 건너뛰어서 자연스럽게 빠져요
       p.vy += p.grav * dt;
       const k = Math.max(0, 1 - p.drag * dt);
       p.vx *= k; p.vy *= k;
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.grow) p.size += p.grow * dt;
       if (p.floor && p.y > GROUND) { p.y = GROUND; p.vy *= -0.3; p.vx *= 0.6; }
+      ps[n++] = p;
     }
-    this.parts = this.parts.filter(p => p.t < p.life);
-    const cap = Math.round(1400 * this.quality);
-    if (this.parts.length > cap) this.parts.splice(0, this.parts.length - cap);
-    this.list = this.list.filter(e => e.update(dt) !== false);
-    this.back = this.back.filter(e => e.update(dt) !== false);
+    ps.length = n;
+    const cap = Math.round(900 * this.quality);
+    if (n > cap) ps.splice(0, n - cap);
+    pruneList(this.list, dt);
+    pruneList(this.back, dt);
     for (const t of this.texts) { t.t += dt; t.y += t.vy * dt; t.vy *= 0.92; }
     this.texts = this.texts.filter(t => t.t < t.life);
     for (const c of this.callouts) c.t += dt;

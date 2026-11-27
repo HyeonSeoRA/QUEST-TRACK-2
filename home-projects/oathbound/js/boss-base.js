@@ -19,10 +19,15 @@ class Boss {
       flying: false, aura: '#ff3a3a',
       knock: 1,                              // 맞았을 때 밀려나는 정도 (무거울수록 작게)
     }, o);
+    // 난이도(모드)에 따라 체력·체간·행동 속도가 달라져요
+    const D = g.diff;
+    this.maxHp = Math.round(this.maxHp * D.hp);
+    this.maxPosture = Math.round(this.maxPosture * D.posture);
+    this.baseSpeed = D.speed;
     this.hp = this.maxHp;
     this.posture = 0; this.postureIdle = 0;
     this.anim = new Anim(this.sprite, this.idleAnim);
-    this.phase = 1; this.speedMul = 1;
+    this.phase = 1; this.speedMul = this.baseSpeed;
     this.stunT = 0; this.flashT = 0; this.jitT = 0; this.squashT = 0;
     this.dead = false; this.deadT = 0;
     this.gen = this.intro(); this.wait = 0;
@@ -32,6 +37,9 @@ class Boss {
   }
 
   get player() { return this.g.player; }
+  get hell() { return this.g.isHell; }
+  // 지옥 모드에서는 보스가 빨라진 만큼 공격 예고 그림도 같이 짧아져야 실제 타이밍과 맞아요
+  get tk() { return this.g.isHell ? this.speedMul : 1; }
   hurtbox() {
     return { x: this.x + this.hox * this.facing - this.hw / 2, y: this.y - this.hoy - this.hh, w: this.hw, h: this.hh };
   }
@@ -64,28 +72,28 @@ class Boss {
   // 맞는 범위 칸 — Haz.melee 와 같은 ox, oy, w, h 를 넣으면 실제 판정과 같은 자리에 그려져요
   warnBox(ox, oy, w, h, time, kind = 'danger') {
     const b = this;
-    FX.add(new ZoneFx(() => ({ x: b.x + ox * b.facing - w / 2, y: b.y + oy - h / 2, w, h }), time, kind, this));
+    FX.add(new ZoneFx(() => ({ x: b.x + ox * b.facing - w / 2, y: b.y + oy - h / 2, w, h }), time / this.tk, kind, this));
   }
   // 고정된 자리의 범위 칸
   warnRect(x, y, w, h, time, kind = 'danger') {
-    FX.add(new ZoneFx(() => ({ x: x - w / 2, y: y - h / 2, w, h }), time, kind, this));
+    FX.add(new ZoneFx(() => ({ x: x - w / 2, y: y - h / 2, w, h }), time / this.tk, kind, this));
   }
   // 곧게 날아가는 탄의 경로
   warnLine(x0, y0, ang, len, time, kind = 'parry') {
     const sn = Math.sin(ang);
     if (sn > 0.01) len = Math.min(len, (GROUND - 2 - y0) / sn);   // 땅 밑으로는 안 그려요
-    FX.add(new PathFx([[x0, y0], [x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len]], time, kind, this));
+    FX.add(new PathFx([[x0, y0], [x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len]], time / this.tk, kind, this));
   }
   // 포물선으로 날아가는 탄의 경로 (땅에 닿을 때까지)
   warnArc(x0, y0, vx, vy, grav, time, kind = 'parry') {
     const pts = [[x0, y0]];
     let x = x0, y = y0, t = 0;
     while (y < GROUND && t < 3) { t += 0.03; vy += grav * 0.03; x += vx * 0.03; y += vy * 0.03; pts.push([x, Math.min(y, GROUND)]); }
-    FX.add(new PathFx(pts, time, kind, this));
+    FX.add(new PathFx(pts, time / this.tk, kind, this));
   }
   // 땅을 따라오는 방향 띠
   warnLane(x0, x1, h, time, kind = 'danger', y = GROUND) {
-    FX.add(new LaneFx(clamp(x0, 0, ARENA_W), clamp(x1, 0, ARENA_W), y, h, time, kind, this));
+    FX.add(new LaneFx(clamp(x0, 0, ARENA_W), clamp(x1, 0, ARENA_W), y, h, time / this.tk, kind, this));
   }
   // 양쪽으로 퍼지는 충격파 예고
   warnWaves(x, time, len = 320) {
@@ -186,7 +194,7 @@ class Boss {
   startPhase2() {
     if (!this.phase2Script) return;
     this.phase = 2;
-    this.speedMul = 1.22;
+    this.speedMul = 1.22 * this.baseSpeed;
     this.onInterrupt();
     this.gen = this.phase2Script();
     this.wait = 0;
@@ -325,7 +333,7 @@ class Boss {
   }
 
   chooseSkill() {
-    let list = this.skills.filter(s => (s.phase || 1) <= this.phase && (!s.when || s.when.call(this)));
+    let list = this.skills.filter(s => (s.phase || 1) <= this.phase && (!s.hell || this.hell) && (!s.when || s.when.call(this)));
     if (list.length > 1) list = list.filter(s => s !== this.lastSkill);
     const total = list.reduce((a, s) => a + (s.w || 1), 0);
     let r = Math.random() * total;

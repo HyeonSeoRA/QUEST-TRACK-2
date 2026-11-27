@@ -236,6 +236,71 @@ function flameDot(g, x, y, s, core, outer, glow) {
   g.fillStyle = core; g.fillRect(x - s * 0.5, y - s * 1.8, s, s * 1.6);
 }
 
+
+// =============================================================
+//  도트화 — 배경을 캐릭터와 같은 도트 격자에 맞춰요.
+//  1) 코드로 그린 잔 무늬(0.5칸)를 캐릭터 도트와 같은 크기(1칸)로 합치고
+//  2) 부드러운 그라데이션은 색 단계를 줄이면서 점무늬(디더링)로 표현하고
+//  3) 흐릿한 가장자리(안티앨리어싱)는 또렷하게 잘라내요.
+//  배경을 만들 때 한 번만 처리하고 계속 재사용하므로 전투 중에는 부담이 없어요.
+// =============================================================
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const PIXQ = (() => {
+  const L = 16, G = 0.6;                 // 색 단계 수, 어두운 쪽을 더 촘촘하게 나누는 감마
+  const toQ = new Float32Array(256);
+  for (let i = 0; i < 256; i++) toQ[i] = Math.pow(i / 255, G) * (L - 1);
+  const back = new Uint8Array(L);
+  for (let q = 0; q < L; q++) back[q] = Math.round(Math.pow(q / (L - 1), 1 / G) * 255);
+  return { L, toQ, back };
+})();
+
+// c: 캔버스, block: 캔버스 픽셀 몇 개가 도트 한 칸인지 (층은 RES, 작은 그림은 1)
+function pixelize(c, block) {
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  const src = ctx.getImageData(0, 0, w, h).data;
+  const pw = Math.floor(w / block), ph = Math.floor(h / block);
+  const A = new Float32Array(pw * ph), R = new Float32Array(pw * ph), Gc = new Float32Array(pw * ph), Bc = new Float32Array(pw * ph);
+  const area = block * block * 255;
+  for (let y = 0; y < ph; y++) {
+    for (let x = 0; x < pw; x++) {
+      let a = 0, r = 0, g = 0, b = 0;
+      for (let dy = 0; dy < block; dy++) {
+        let i = ((y * block + dy) * w + x * block) * 4;
+        for (let dx = 0; dx < block; dx++, i += 4) { const al = src[i + 3]; a += al; r += src[i] * al; g += src[i + 1] * al; b += src[i + 2] * al; }
+      }
+      const k = y * pw + x;
+      if (a > 0) { R[k] = r / a; Gc[k] = g / a; Bc[k] = b / a; A[k] = a / area; }
+    }
+  }
+  const out = ctx.createImageData(w, h);
+  const o = out.data;
+  const { L, toQ, back } = PIXQ;
+  for (let y = 0; y < ph; y++) {
+    for (let x = 0; x < pw; x++) {
+      const k = y * pw + x, a = A[k];
+      if (a < 0.03) continue;
+      const t = (BAYER4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+      let on = a >= 0.5;
+      if (!on) {
+        // 주변에 꽉 찬 도트가 있으면 모서리 → 또렷하게 잘라내고, 없으면 빛무리 → 점무늬로 표현
+        const edge = (x > 0 && A[k - 1] >= 0.9) || (x < pw - 1 && A[k + 1] >= 0.9) || (y > 0 && A[k - pw] >= 0.9) || (y < ph - 1 && A[k + pw] >= 0.9);
+        on = !edge && a * 1.5 > t;
+      }
+      if (!on) continue;
+      const d = (t - 0.5) * 0.8;
+      const qr = back[Math.max(0, Math.min(L - 1, Math.round(toQ[R[k] | 0] + d)))];
+      const qg = back[Math.max(0, Math.min(L - 1, Math.round(toQ[Gc[k] | 0] + d)))];
+      const qb = back[Math.max(0, Math.min(L - 1, Math.round(toQ[Bc[k] | 0] + d)))];
+      for (let dy = 0; dy < block; dy++) {
+        let i = ((y * block + dy) * w + x * block) * 4;
+        for (let dx = 0; dx < block; dx++, i += 4) { o[i] = qr; o[i + 1] = qg; o[i + 2] = qb; o[i + 3] = 255; }
+      }
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+
 // ---------- 전투장 5곳 ----------
 const STAGES = [
   {
@@ -588,17 +653,31 @@ const STAGES = [
 ];
 
 // 배경 4층 + 앞 실루엣 층을 만들어서 돌려줘요
+const StageCache = [];     // 한 번 만든 배경은 다시 만들지 않고 재사용해요 (다시 도전해도 바로 시작)
+
 function buildStage(index) {
+  if (StageCache[index]) return StageCache[index];
   const st = STAGES[index];
   const r = seeded(1234 + index * 777);
   const L = [makeLayer(), makeLayer(), makeLayer(), makeLayer()];
   const fg = makeLayer(FG_W);
   st.build(L, r, fg.g);
-  return {
+  // 가까운 풍경의 아랫부분을 살짝 어둡게 해서 물체가 땅에 '앉아' 보이게 해요 (이미 그려진 곳에만 입혀요)
+  const n = L[2].g;
+  n.save();
+  n.globalCompositeOperation = 'source-atop';
+  const sh = n.createLinearGradient(0, GROUND - 22, 0, GROUND + 1);
+  sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.38)');
+  n.fillStyle = sh; n.fillRect(0, GROUND - 22, ARENA_W, 23);
+  n.restore();
+  // 모든 층을 캐릭터와 같은 도트 격자로 맞춰요
+  for (const l of L) pixelize(l.c, RES);
+  pixelize(fg.c, RES);
+  return (StageCache[index] = {
     def: st,
     layers: [{ c: L[0].c, f: 0.15 }, { c: L[1].c, f: 0.4 }, { c: L[2].c, f: 0.75 }, { c: L[3].c, f: 1 }],
     front: { c: fg.c, f: 1.15 },
-  };
+  });
 }
 
 function mixColor(a, b, t) {
@@ -616,4 +695,103 @@ function drawStageBack(ctx, stage, camX) {
 function drawStageFront(ctx, stage, camX) {
   if (!stage.front) return;
   ctx.drawImage(stage.front.c, snap(-camX * stage.front.f), 0, FG_W, H);
+}
+
+
+// =============================================================
+//  분위기 연출 — 빛줄기, 땅안개, 떠다니는 먼지, 바닥 반사
+//  그림은 처음 한 번만 만들어 두고 계속 재사용해서 가벼워요.
+// =============================================================
+const ATMOS = [
+  { shaft: '#b4c4ff', fog: '#7882be', mote: '#cfd8ff' },   // 달빛 묘지
+  { shaft: '#ffd08a', fog: '#a078c8', mote: '#ffe2b0' },   // 무너진 예배당
+  { shaft: '#7ae6ff', fog: '#3ca0c8', mote: '#bff6ff' },   // 푸른 불꽃의 폐허
+  { shaft: '#ff8a4a', fog: '#c8462a', mote: '#ffc080' },   // 지옥의 문턱
+  { shaft: '#ffc27a', fog: '#c87846', mote: '#ffd9a0' },   // 용의 둥지
+];
+const AtmoCache = {};
+
+function atmoSprites(i) {
+  if (AtmoCache[i]) return AtmoCache[i];
+  const A = ATMOS[i] || ATMOS[0];
+  // 비스듬한 빛줄기 (위는 밝고 아래로 사라져요)
+  const shaft = document.createElement('canvas');
+  shaft.width = 120; shaft.height = 360;
+  let g = shaft.getContext('2d');
+  g.filter = 'blur(3px)';
+  const gr = g.createLinearGradient(0, 0, 0, 360);
+  gr.addColorStop(0, A.shaft); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr;
+  g.beginPath(); g.moveTo(26, 0); g.lineTo(58, 0); g.lineTo(112, 360); g.lineTo(60, 360); g.closePath(); g.fill();
+  // 땅안개: 가로로 이어 붙여도 티 나지 않게 양쪽 끝을 감싸서 그려요
+  const fog = document.createElement('canvas');
+  fog.width = 1024; fog.height = 90;
+  g = fog.getContext('2d');
+  const r = seeded(99 + i * 31);
+  for (let k = 0; k < 26; k++) {
+    const x = r() * 1024, y = 30 + r() * 40, rad = 40 + r() * 60;
+    for (const ox of [-1024, 0, 1024]) {
+      const gg = g.createRadialGradient(x + ox, y, 0, x + ox, y, rad);
+      gg.addColorStop(0, A.fog); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = 0.28; g.fillStyle = gg;
+      g.fillRect(x + ox - rad, y - rad, rad * 2, rad * 2);
+    }
+  }
+  // 바닥 반사가 아래로 갈수록 사라지게 하는 어두운 띠
+  const fade = document.createElement('canvas');
+  fade.width = 4; fade.height = H - GROUND;
+  g = fade.getContext('2d');
+  const fg = g.createLinearGradient(0, 0, 0, fade.height);
+  fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(4,2,8,0.7)');
+  g.fillStyle = fg; g.fillRect(0, 0, 4, fade.height);
+  pixelize(shaft, 1); pixelize(fog, 1);          // 부드러운 번짐도 도트 점무늬로
+  return (AtmoCache[i] = { shaft, fog, fade, mote: A.mote });
+}
+
+// 화면 위에 얹는 분위기 (화면 좌표로 그려요). level 2 = 먼지까지
+function drawAtmosphere(c, stage, cam, t, level) {
+  if (stage.idx === undefined) stage.idx = Math.max(0, STAGES.indexOf(stage.def));
+  const A = atmoSprites(stage.idx);
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  // 빛줄기 4개: 카메라를 따라 천천히 밀리고, 숨 쉬듯 밝기가 변해요
+  for (let i = 0; i < 4; i++) {
+    const x = (((i * 190 + 30 - cam * 0.18) % 760) + 760) % 760 - 100;
+    c.globalAlpha = 0.075 + 0.04 * Math.sin(t * 0.55 + i * 1.9);
+    c.drawImage(A.shaft, x, 0, 120, 330);
+  }
+  // 떠다니는 먼지·불씨 (조각 하나씩 그리지만 개수가 적어요)
+  if (level >= 2) {
+    c.fillStyle = A.mote;
+    for (let i = 0; i < 22; i++) {
+      const sp = 4 + (i % 5) * 2.5;
+      const x = (((i * 97.3 + t * sp - cam * (0.3 + (i % 3) * 0.2)) % 680) + 680) % 680 - 20;
+      const y = 40 + ((i * 53.7) % 250) + Math.sin(t * 0.8 + i) * 8;
+      c.globalAlpha = 0.25 + 0.25 * Math.sin(t * 2 + i * 2.3);
+      c.fillRect(Math.round(x), Math.round(y), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+    }
+  }
+  // 땅안개 두 겹 (뒤쪽은 느리고 앞쪽은 빨라요)
+  c.globalCompositeOperation = 'source-over';
+  for (const [par, spd, y, a] of [[0.45, 6, GROUND - 46, 0.17], [0.9, 12, GROUND - 22, 0.14]]) {
+    const off = (((cam * par + t * spd) % 1024) + 1024) % 1024;
+    c.globalAlpha = a;
+    c.drawImage(A.fog, -off, y);
+    c.drawImage(A.fog, 1024 - off, y);
+  }
+  c.restore();
+}
+
+// 바닥에 비친 모습: 캐릭터를 위아래로 뒤집어 아주 흐리게 그려요 (세계 좌표)
+function drawReflections(g, c, cam) {
+  c.save();
+  c.beginPath(); c.rect(cam, GROUND, W, H - GROUND); c.clip();
+  c.translate(0, 2 * GROUND); c.scale(1, -1);
+  c.globalAlpha = 0.3;
+  const b = g.boss;
+  if (b && !b.hidden && b.alpha > 0.02 && Math.abs(b.x - cam - W / 2) < W / 2 + 160) b.drawBody(c, { alpha: b.alpha });
+  for (const m of g.minions) if (!m.dead) drawSprite(c, 'skeleton', m.anim.name, m.anim.frame, m.x, m.y, m.scale, m.facing);
+  const p = g.player;
+  if (p && p.state !== 'dead') drawSprite(c, 'knight', p.anim.name, p.anim.frame, p.x, p.y, 1, p.facing, { sx: p.sqx, sy: p.sqy });
+  c.restore();
 }

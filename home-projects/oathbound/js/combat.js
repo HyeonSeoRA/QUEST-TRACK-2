@@ -187,6 +187,8 @@ const Haz = {
       shard: { w: 10, h: 18, dmg: 16, draw: ShotArt.shard, parryable: false, tick: (h, dt) => trail(h, ['#ff9040', '#7a5a3a'], 25, dt, 1), colors: ['#ff9040'], light: 'rgba(255,140,60,0.6)', lightW: 30 },
     };
     const p = presets[kind];
+    // 지옥 모드: 곧게 날아가는 탄이 더 빨라요 (포물선 탄은 날아갈 길을 미리 보여 주므로 그대로)
+    if (!o.grav && !o.noScale) { const k = Game.diff.shot; vx *= k; vy *= k; }
     const hz = new Hazard(Object.assign({ x, y, vx, vy, projectile: true, kind, life: 6, posture: 22 }, p, o));
     const userEnd = o.onEnd;
     hz.onEnd = (h, g) => { popShot(h, p.colors); if (userEnd) userEnd(h, g); };
@@ -275,6 +277,7 @@ const Haz = {
 
   // 땅에서 솟아오르는 공격: style = 'bone' | 'fire' | 'curse' | 'blue'
   eruption(g, x, w, h, warn, style, o = {}) {
+    warn *= g.diff.warn;          // 지옥 모드는 예고 시간이 짧아요
     const colors = { bone: '#ffffff', fire: '#ff5a10', curse: '#c060ff', blue: '#40e0ff' };
     const c = colors[style];
     if (!o.harmless) FX.add(new GroundWarnFx(x, w + 10, warn, style === 'bone' ? '#ff3030' : c, style === 'bone' ? 0 : h), true);
@@ -368,6 +371,7 @@ const Haz = {
 
   // 하늘에서 떨어지는 유성 (땅에 닿으면 폭발)
   meteor(g, x, warn, color, o = {}) {
+    warn *= g.diff.warn;
     FX.add(new GroundWarnFx(x, 56, warn, color, 0), true);
     const startX = x + (o.slant || -90), startY = -30;
     // 떨어질 길 (빨간 점선)

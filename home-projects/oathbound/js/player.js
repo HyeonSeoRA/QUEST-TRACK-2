@@ -35,6 +35,11 @@ class Player {
     this.state = 'free'; this.stateT = 0;
     this.maxHp = m.maxHp; this.hp = this.maxHp;
     this.potions = m.potions; this.maxPotions = m.potions;
+    // 철인 모드: 앞 보스에게서 남은 체력과 포션을 그대로 이어받아요
+    if (g.carry) {
+      this.hp = clamp(g.carry.hp, 1, this.maxHp);
+      this.potions = clamp(g.carry.potions, 0, this.maxPotions);
+    }
     this.energy = 1;          // 시작할 때 1칸
     this.invuln = 0; this.dashCd = 0; this.riposte = 0;
     this.combo = 0; this.hitSet = new Set(); this.swung = false; this.fired = false;
@@ -43,7 +48,8 @@ class Player {
     this.sqx = 1; this.sqy = 1;       // 늘었다 줄었다 (점프·착지·대시 때)
     this.airDash = true;              // 공중 대시는 땅에 닿기 전까지 한 번
     this.wallDir = 0;                 // 벽에 붙어 있으면 그 쪽 (-1 왼쪽 벽, 1 오른쪽 벽)
-    this.stats = { hits: 0, parries: 0, taken: 0, potions: 0 };
+    this.streak = 0;                  // 맞지 않고 이어간 패링 횟수
+    this.stats = { hits: 0, parries: 0, taken: 0, potions: 0, bestStreak: 0 };
   }
 
   hurtbox() { return { x: this.x - 9, y: this.y - 42, w: 18, h: 42 }; }
@@ -60,6 +66,12 @@ class Player {
   }
 
   moveDir() { return (Input.held('right') ? 1 : 0) - (Input.held('left') ? 1 : 0); }
+  // 공격·참격을 하는 방향: 움직이는 키가 우선, 없으면 (마우스로 눌렀을 때) 마우스가 있는 쪽
+  aimDir() {
+    const d = this.moveDir();
+    if (d) return d;
+    return Input.mouseRecent() ? Math.sign(this.g.cursorX() - this.x) : 0;
+  }
   setFree() { this.state = 'free'; this.stateT = 0; }
   squash(x, y) { this.sqx = x; this.sqy = y; }
 
@@ -130,7 +142,7 @@ class Player {
         if (this.parried && this.stateT > 0.05 && this.bufAtk > 0) { this.startAttack(0); break; }
         if (this.parried && this.stateT > 0.05 && this.bufRanged > 0 && this.energy >= 1) { this.startRanged(); break; }
         if (this.parried && this.stateT > 0.05 && this.bufDash > 0) { this.startDash(); break; }
-        if (this.stateT > m.parryWin + (this.parried ? 0.08 : 0.24)) this.setFree();
+        if (this.stateT > m.parryWin + (this.parried ? 0.08 : m.parryRecover)) this.setFree();
         break;
 
       case 'ranged': {
@@ -237,7 +249,7 @@ class Player {
     const A = ATTACKS[i];
     this.state = 'attack'; this.stateT = 0; this.combo = i;
     this.bufAtk = 0; this.swung = false; this.hitSet.clear();
-    const dir = this.moveDir();
+    const dir = this.aimDir();
     if (dir) this.facing = dir;
     this.anim.play(A.anim, A.speed, true);
     // 보스와 너무 붙어 있으면 앞으로 덜 나가요
@@ -316,7 +328,7 @@ class Player {
     }
     this.energy -= 1;
     this.state = 'ranged'; this.stateT = 0; this.fired = false;
-    const dir = this.moveDir();
+    const dir = this.aimDir();
     if (dir) this.facing = dir;
     this.anim.play('attack2', 1.8, true);
     this.vx = -this.facing * 40;
@@ -356,6 +368,8 @@ class Player {
     this.invuln = Math.max(this.invuln, 0.12);
     this.riposte = 1.1;
     this.stats.parries++;
+    this.streak++;
+    this.stats.bestStreak = Math.max(this.stats.bestStreak, this.streak);
     this.gainEnergy(0.5);
     if (hz.x !== undefined) this.facing = Math.sign(hz.x - this.x) || this.facing;
     this.vx = -this.facing * 90;
@@ -393,6 +407,7 @@ class Player {
     this.hp -= dmg;
     this.stats.taken += dmg;
     this.riposte = 0;
+    this.streak = 0;
     Sfx.hurt();
     const cy = this.y - 24;
     FX.text(this.x, this.y - 50, '-' + dmg, { color: '#ff6b6b', size: 11, bold: true });

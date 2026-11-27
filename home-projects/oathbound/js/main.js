@@ -4,7 +4,17 @@
 // =============================================================
 
 const Game = {
-  state: 'loading',        // loading / title / help / select / fight / pause / result
+  state: 'loading',        // loading / title / help / mode / select / fight / pause / result
+  opts: { iron: false, hell: false },   // 모드 고르기에서 켠 것 (둘 다 켜면 함께 적용)
+  // 'normal' / 'iron' / 'hell' / 'ironhell' — 기록과 글자에 써요
+  get mode() { return (this.opts.iron ? 'iron' : '') + (this.opts.hell ? 'hell' : '') || 'normal'; },
+  set mode(m) { this.opts = { iron: m.includes('iron'), hell: m.includes('hell') }; },
+  carry: null,             // 철인 모드: 다음 보스에게 이어지는 { hp, potions }
+  ironKills: 0,            // 철인 모드: 이번 여정에서 쓰러뜨린 보스 수
+  ironT: 0,                // 철인 모드: 이번 여정 전체 걸린 시간
+  get diff() { return DIFFS[this.opts.hell ? 'hell' : 'normal']; },
+  get isHell() { return this.opts.hell; },
+  get isIron() { return this.opts.iron; },
   canvas: null, ctx: null, buf: null, bctx: null, S: 1, B: 1,
   bossIndex: 0, stage: null, player: null, boss: null,
   hazards: [], minions: [],
@@ -20,6 +30,11 @@ const Game = {
   },
   addHazard(h) { this.hazards.push(h); return h; },
   slow(k, t) { this.slowK = k; this.slowT = t; },
+  // 마우스가 가리키는 세계 x 좌표 (마우스로 공격할 때 그쪽을 봐요)
+  cursorX() {
+    const r = this.canvas.getBoundingClientRect();
+    return this.camX + (Input.cursor().x - r.left) / r.width * W;
+  },
 
   // ---------- 전투 시작 ----------
   startFight(i) {
@@ -27,7 +42,8 @@ const Game = {
     this.bossIndex = i;
     const info = BOSS_LIST[i];
     FX.reset();
-    this.mods = computeMods(Save.data.perks);
+    if (!this.isIron) this.carry = null;
+    this.mods = computeMods(Save.data.perks, this.mode);
     this.stage = buildStage(info.stage);
     this.hazards = []; this.minions = [];
     this.stats = { dealt: 0 };
@@ -43,6 +59,12 @@ const Game = {
     UI.banner(T(info.name), T(info.sub) + ' · ' + T(this.stage.def.name));
     Input.clear();
     this.state = 'fight';
+  },
+
+  // 철인 모드: 첫 보스부터 새 여정 시작 (체력·포션 가득)
+  startRun() {
+    this.carry = null; this.ironKills = 0; this.ironT = 0;
+    this.startFight(0);
   },
 
   onPlayerDeath() {
@@ -64,27 +86,47 @@ const Game = {
     const win = this.outcome === 'win';
     const i = this.bossIndex;
     const p = this.player;
-    let choices = null;
-    if (win) {
-      const first = !Save.data.cleared[i];
-      Save.data.cleared[i] = true;
-      if (!Save.data.best[i] || this.fightT < Save.data.best[i]) Save.data.best[i] = this.fightT;
-      if (first) {
+    const mode = this.mode;
+    const last = i === BOSS_LIST.length - 1;
+    let choices = null, allClear = false, carry = null;
+    if (this.isIron) {
+      const rec = this.isHell ? Save.data.ironHell : Save.data.iron;    // 철인+지옥은 따로 기록해요
+      // 철인: 이번 여정 기록. 이기면 남은 체력·포션을 다음 보스에게 그대로 넘겨요
+      this.ironT += this.fightT;
+      if (win) {
+        this.ironKills = i + 1;
+        carry = { hp: p.hp, potions: p.potions, maxHp: p.maxHp };
+        this.carry = { hp: p.hp, potions: p.potions };
+        allClear = last;
+        if (allClear) {
+          rec.clears++;
+          if (!rec.best || this.ironT < rec.best) rec.best = this.ironT;
+        }
+      }
+      rec.reach = Math.max(rec.reach, this.ironKills);
+      Save.write();
+    } else if (win) {
+      const track = Save.track(mode);
+      const first = !track.cleared[i];
+      track.cleared[i] = true;
+      if (!track.best[i] || this.fightT < track.best[i]) track.best[i] = this.fightT;
+      // 축복은 일반 모드에서 처음 쓰러뜨렸을 때만 받아요
+      if (first && mode === 'normal') {
         const pool = BLESSINGS.filter(b => !Save.data.perks.includes(b.id));
         choices = [];
         while (choices.length < 3 && pool.length) choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       }
+      allClear = last && track.cleared.every(Boolean);
       Save.write();
     }
     this.state = 'result';
     UI.hud(false);
     UI.result(win, {
-      name: BOSS_LIST[i].name,
-      time: this.fightT, parries: p.stats.parries, taken: p.stats.taken, potions: p.stats.potions,
+      name: BOSS_LIST[i].name, mode,
+      time: this.fightT, streak: p.stats.bestStreak, parries: p.stats.parries, taken: p.stats.taken, potions: p.stats.potions,
       bossLeft: this.boss.hp / this.boss.maxHp,
       hasNext: i < BOSS_LIST.length - 1,
-      allClear: win && Save.data.cleared.every(Boolean) && i === BOSS_LIST.length - 1,
-      choices,
+      allClear, choices, carry,
     }, {
       bless: id => { Save.data.perks.push(id); Save.write(); },
     });
@@ -150,7 +192,7 @@ const Game = {
 
   parry(hz) {
     const p = this.player;
-    const perfect = p.stateT < 0.07 && !p.parried;     // 누르고 아주 짧은 순간에 막았어요
+    const perfect = p.stateT < this.mods.perfectWin && !p.parried;     // 누르고 아주 짧은 순간에 막았어요
     p.onParry(hz);
     const px = p.x + p.facing * 14, py = p.y - 26;
     Sfx.parry();
@@ -221,7 +263,8 @@ const Game = {
     if (Input.hit('pause')) {
       if (this.state === 'fight' && !this.outcome) { this.state = 'pause'; UI.show('pause'); }
       else if (this.state === 'pause') this.resume();
-      else if (this.state === 'help' || this.state === 'select') { this.state = 'title'; UI.show('title'); }
+      else if (this.state === 'select') this.goMode();
+      else if (this.state === 'settings' || this.state === 'mode') { this.state = 'title'; UI.show('title'); }
     }
 
     if (this.state === 'fight') {
@@ -250,7 +293,15 @@ const Game = {
   },
 
   resume() { this.state = 'fight'; UI.show(null); Input.clear(); },
+  goMode() {
+    this.state = 'mode';
+    UI.hud(false);
+    UI.buildMode();
+    UI.show('mode');
+  },
+  // 철인 모드는 보스를 고르지 않고 바로 여정을 시작해요
   goSelect() {
+    if (this.isIron) { this.goMode(); return; }
     this.state = 'select';
     UI.hud(false);
     UI.buildSelect(i => this.startFight(i));
@@ -282,7 +333,17 @@ const Game = {
         if (h.light && !h.dead && h.t >= h.delay) groundLight(c, h.x, h.light, 0.9 * (1 - clamp((GROUND - h.y) / 160, 0, 1)), h.lightW || 50);
       }
       const inFight = this.state === 'fight' || this.state === 'pause' || this.state === 'result';
+      const gfx = Settings.data.gfx && this.q >= 1;       // 고급 그래픽 (렉이 걸리면 자동으로 꺼져요)
       if (inFight && this.boss) {
+        if (gfx) {
+          drawReflections(this, c, cam);
+          // 바닥 아래로 갈수록 반사가 사라지게
+          c.drawImage(atmoSprites(this.stage.idx === undefined ? 0 : this.stage.idx).fade, cam, GROUND, W, H - GROUND);
+          // 발밑에 비치는 은은한 빛: 기사는 푸른빛, 보스는 자기 기운 색
+          const pl = this.player, bs = this.boss;
+          if (pl.state !== 'dead') groundLight(c, pl.x, 'rgba(110,200,255,0.9)', 0.3, 46);
+          if (!bs.hidden && !bs.dead) groundLight(c, bs.x, bs.aura, 0.35 + (bs.phase === 2 ? 0.15 : 0), bs.hw * 0.8);
+        }
         this.boss.draw(c);
         for (const m of this.minions) m.draw(c);
         for (const h of this.hazards) if (h.kind === 'erupt') h.render(c);
@@ -297,6 +358,7 @@ const Game = {
       FX.draw(c);
       c.translate(cam, 0);
       drawStageFront(c, this.stage, cam);     // 캐릭터 앞 어두운 실루엣
+      if (gfx) drawAtmosphere(c, this.stage, cam, performance.now() / 1000, this.q);
       c.restore();
       // 전투장마다 색감 입히기
       if (this.stage.def.grade) {
@@ -307,6 +369,8 @@ const Game = {
         c.fillRect(0, 0, W, H);
         c.restore();
       }
+      // 지옥 모드: 화면이 붉게 물들어요
+      if (this.isHell && inFight) c.drawImage(this.hellVignette, 0, 0, W, H);
       c.drawImage(this.vignette, 0, 0, W, H);
       // 체력이 적으면 화면 가장자리가 붉게 뛰어요
       if (inFight && this.player && this.player.hp > 0 && this.player.hp < this.player.maxHp * 0.3) {
@@ -340,13 +404,16 @@ const Game = {
     // 1) 빛 번짐(블룸): 작게 줄인 화면에서 밝은 곳만 뽑아 흐리게 한 뒤 위에 더해요
     //    (큰 화면에 바로 필터를 걸면 느려서, 먼저 1/4 크기로 줄여요)
     if (this.bloomOn && q >= 1 && this.stage) {
+      this.bloomTick = !this.bloomTick;
       const sm = this.smallCtx, b = this.bloomCtx;
-      sm.globalCompositeOperation = 'source-over';
-      sm.drawImage(this.buf, 0, 0, this.small.width, this.small.height);
-      b.clearRect(0, 0, this.bloom.width, this.bloom.height);
-      b.filter = 'brightness(0.72) contrast(2.6) saturate(1.5) blur(3px)';
-      b.drawImage(this.small, 0, 0);
-      b.filter = 'none';
+      if (this.bloomTick) {
+        sm.globalCompositeOperation = 'source-over';
+        sm.drawImage(this.buf, 0, 0, this.small.width, this.small.height);
+        b.clearRect(0, 0, this.bloom.width, this.bloom.height);
+        b.filter = 'brightness(0.72) contrast(2.6) saturate(1.5) blur(3px)';
+        b.drawImage(this.small, 0, 0);
+        b.filter = 'none';
+      }
       ctx.imageSmoothingEnabled = true;
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.45;
@@ -397,11 +464,12 @@ const Game = {
   autoQuality(raw) {
     this.ft = this.ft ? lerp(this.ft, raw, 0.05) : raw;
     if (this.state !== 'fight') return;
-    if (this.ft > 1 / 42) { this.slowFor += raw; this.fastFor = 0; }
-    else if (this.ft < 1 / 56) { this.fastFor += raw; this.slowFor = 0; }
-    if (this.slowFor > 1.5 && this.q > 0) { this.q--; this.slowFor = 0; }
-    if (this.fastFor > 8 && this.q < 2) { this.q++; this.fastFor = 0; }
-    FX.quality = [0.45, 0.7, 1][this.q];
+    if (this.ft > 1 / 50) { this.slowFor += raw; this.fastFor = 0; }
+    else if (this.ft < 1 / 57) { this.fastFor += raw; this.slowFor = 0; }
+    if (this.slowFor > 1.0 && this.q > 0) { this.q--; this.slowFor = 0; }
+    if (this.fastFor > 12 && this.q < 2) { this.q++; this.fastFor = 0; }
+    // 설정의 '이펙트 양'에 자동 품질 단계를 곱해요
+    FX.quality = Settings.data.fx * [0.65, 0.85, 1][this.q];
   },
 
   makeGrain() {
@@ -417,10 +485,11 @@ const Game = {
     return this.ctx.createPattern(g, 'repeat');
   },
 
-  makeVignette(color, inner) {
+  makeVignette(color, inner, tint) {
     const v = document.createElement('canvas');
     v.width = W; v.height = H;
     const g = v.getContext('2d');
+    if (tint) { g.fillStyle = tint; g.fillRect(0, 0, W, H); }
     const gr = g.createRadialGradient(W / 2, H / 2, H * inner, W / 2, H / 2, W * 0.62);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
     gr.addColorStop(1, color);
@@ -432,7 +501,7 @@ const Game = {
     const s = Math.min(window.innerWidth / W, window.innerHeight / H);
     this.S = s >= 1 ? Math.max(1, Math.floor(s * 4) / 4) : s;
     document.documentElement.style.setProperty('--s', this.S);
-    this.B = this.S * (window.devicePixelRatio || 1);
+    this.B = Math.min(this.S * (window.devicePixelRatio || 1), 3);   // 4K 화면에서도 1920×1080 까지만 그려서 가볍게
     this.canvas.width = Math.round(W * this.B);
     this.canvas.height = Math.round(H * this.B);
   },
@@ -460,6 +529,7 @@ const Game = {
     this.bloomCtx.filter = 'none';
     this.grain = this.makeGrain();
     this.redVignette = this.makeVignette('rgba(200,0,20,0.9)', 0.4);
+    this.hellVignette = this.makeVignette('rgba(120,10,0,0.45)', 0.3, 'rgba(255,40,16,0.09)');   // 붉은 기운 + 가장자리 어둠을 한 장으로
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', () => Sfx.init());
@@ -467,6 +537,7 @@ const Game = {
     window.addEventListener('keydown', e => { if (e.code === 'Backquote') this.debug = !this.debug; });
     window.addEventListener('blur', () => { if (this.state === 'fight' && !this.outcome) { this.state = 'pause'; UI.show('pause'); } });
 
+    Settings.load();
     Save.load();
     // 언어: 저장된 것 → 없으면 브라우저 언어. 시작 화면 오른쪽 위 버튼으로 바꿔요
     I18N.init();
@@ -484,12 +555,29 @@ const Game = {
       Sfx.init(); Sfx.click();
       const go = b.dataset.go;
       if (go === 'select') this.goSelect();
-      else { this.state = go; UI.show(go); }
+      else if (go === 'mode') this.goMode();
+      else { if (go === 'settings') UI.buildSettings(); this.state = go; UI.show(go); }
     }));
+    // 모드 카드: 눌러서 켜고 끄기 (철인·지옥 중복 가능). 출발 버튼: 철인이면 바로 여정, 아니면 보스 고르기
+    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+      Sfx.init(); Sfx.click();
+      this.opts[b.dataset.mode] = !this.opts[b.dataset.mode];
+      UI.buildMode();
+    }));
+    UI.$('btn-mode-start').addEventListener('click', () => {
+      Sfx.init(); Sfx.click();
+      if (this.isIron) this.startRun(); else this.goSelect();
+    });
+    UI.$('btn-keys-reset').addEventListener('click', () => {
+      Sfx.init(); Sfx.click();
+      Input.reset(); UI.buildSettings(); UI.$('key-msg').textContent = '';
+    });
     UI.$('btn-resume').addEventListener('click', () => this.resume());
-    UI.$('btn-retry').addEventListener('click', () => this.startFight(this.bossIndex));
+    // 철인 모드에서 다시 도전하면 첫 보스부터 새 여정이에요 (이어받은 체력으로 같은 보스를 반복할 수는 없어요)
+    const again = () => (this.isIron ? this.startRun() : this.startFight(this.bossIndex));
+    UI.$('btn-retry').addEventListener('click', again);
     UI.$('btn-quit').addEventListener('click', () => this.goSelect());
-    UI.$('btn-again').addEventListener('click', () => this.startFight(this.bossIndex));
+    UI.$('btn-again').addEventListener('click', again);
     UI.$('btn-next').addEventListener('click', () => this.startFight(Math.min(this.bossIndex + 1, BOSS_LIST.length - 1)));
     UI.$('btn-select').addEventListener('click', () => this.goSelect());
     UI.$('btn-reset').addEventListener('click', () => {
