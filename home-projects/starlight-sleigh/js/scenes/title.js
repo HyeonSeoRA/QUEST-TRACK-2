@@ -3,18 +3,10 @@
   const U = XS.U, ui = XS.ui, I = XS.input;
   let back, t, sel, houses, items;
 
+  // 이 게임은 미니게임 '얼음 골짜기' 하나만 한다. (이야기·상점 같은 다른 모드의 코드는 남아 있지만 메뉴에서는 뺐다)
   function buildItems() {
-    const endlessOpen = XS.save.stage(3).cleared;
     items = [
-      { label: XS.save.hasAny() ? '이어서 하기' : '이야기 시작', go: () => XS.go('map') },
-      { label: '난이도   ◀ ' + XS.dif().name + ' ▶', cycle: d => { const s = XS.save.data.settings; s.diff = (s.diff + d + 3) % 3; XS.save.commit(); } },
-      { label: '미니게임 · 얼음 골짜기', go: () => XS.go('minigame') },
-      { label: endlessOpen ? '끝없는 밤' : '끝없는 밤 (3스테이지를 끝내면 열려요)', disabled: !endlessOpen, go: () => XS.go('play', { stage: 0 }) },
-      { label: XS.save.stage(6).cleared ? '보스 러시' : '보스 러시 (1부를 끝내면 열려요)', disabled: !XS.save.stage(6).cleared, go: () => XS.go('play', { stage: -1 }) },
-      { label: '썰매와 동료', go: () => XS.go('garage', { from: 'title' }) },
-      { label: '상점', go: () => XS.go('shop', { from: 'title' }) },
-      { label: '도감', go: () => XS.go('codex') },
-      { label: '업적  ' + XS.ach.count() + ' / ' + XS.data.achievements.length, go: () => XS.go('achievements') },
+      { label: '게임 시작', go: () => XS.go('minigame') },
       { label: '설정', go: () => XS.go('settings') }
     ];
   }
@@ -83,7 +75,7 @@
       const ly = 18 + Math.sin(t * 1.5) * 2;
       XS.text(c, 'STARLIGHT SLEIGH', 126, ly - 8, { size: 10, align: 'center', color: '#c4ecff' });
       ui.title(c, '별빛 썰매', 126, ly + 10, 34, '#ffffff', { under: '#9c1f38', out: '#1a1423' });
-      XS.text(c, '— 크리스마스이브의 배달 —', 126, ly + 52, { size: 10, align: 'center', color: '#ffd44f' });
+      XS.text(c, '— 얼음 골짜기 질주 —', 126, ly + 52, { size: 10, align: 'center', color: '#ffd44f' });
       ui.spr(c, 'star', Math.floor(t * 4), 42, ly + 14);
       ui.spr(c, 'star', Math.floor(t * 4 + 1), 202, ly + 20);
 
@@ -92,9 +84,9 @@
       ui.panel(c, x - 8, y0 - 8, w + 16, items.length * 15 + 12, { fill: 'rgba(12,16,48,.78)' });
       items.forEach((it, i) => { if (ui.hot(x, y0 + i * 15, w, 14)) sel = i; ui.item(c, it.label, x, y0 + i * 15, w, i === sel, { h: 14, color: it.cycle ? ['#7ade84', '#ffd44f', '#ff7c8a'][XS.save.data.settings.diff] : null, disabled: it.disabled, size: it.disabled ? 10 : 12 }); });
 
-      XS.text(c, '별 ' + U.fmt(XS.save.data.stars), XS.W - 10, 8, { size: 12, align: 'right', color: '#ffd44f' });
-      ui.spr(c, 'star', 0, XS.W - 22 - XS.textW(c, '별 ' + U.fmt(XS.save.data.stars), 12), 9);
-      ui.hint(c, '↑↓ · 마우스 고르기    ←→ 난이도    Enter · 클릭 결정    F 전체 화면');
+      XS.text(c, '최고 기록 ' + U.fmt(XS.save.data.stats.miniBest || 0), XS.W - 10, 8, { size: 12, align: 'right', color: '#ffd44f' });
+      XS.text(c, '방향키 이동  ·  Shift 질주  ·  Esc 멈춤', x + w / 2, y0 + items.length * 15 + 16, { size: 10, align: 'center', color: '#c4ecff' });
+      ui.hint(c, '↑↓ · 마우스 고르기    Enter · 클릭 결정    F 전체 화면');
       XS.text(c, 'v' + XS.VERSION, 6, XS.H - 12, { size: 8, color: '#6a7090' });
     },
 

@@ -66,10 +66,7 @@
     const sv = XS.save.data, score = Math.floor(S.score);
     S.newBest = score > S.best;
     sv.stats.miniBest = Math.max(S.best, score);
-    S.earned = Math.round((Math.floor(score / 40) + S.stars) * XS.DIFF[2].star);
-    sv.stars += S.earned;
     XS.save.commit();
-    XS.ach.check(null);
     XS.music.stop(0.3);
     XS.sfx('boom'); XS.sfx('fail');
   }
@@ -321,7 +318,6 @@
         if (S.newBest && Math.floor(S.overT * 3) % 2 === 0) XS.text(c, '새 기록!', XS.W / 2, 112, { size: 12, align: 'center', color: '#ff7c8a' });
         else XS.text(c, '최고 ' + U.fmt(Math.max(S.best, S.score)), XS.W / 2, 112, { size: 10, align: 'center', color: '#aeb8e0' });
         XS.text(c, U.fmt(S.dist / 10) + ' m  ·  틈 ' + S.passed + '개  ·  별 ' + S.stars, XS.W / 2, 128, { size: 10, align: 'center', color: '#c4ecff' });
-        XS.text(c, '얻은 별  +' + S.earned, XS.W / 2, 142, { size: 12, align: 'center', color: '#ffd44f' });
         ['다시 달리기', '타이틀로'].forEach((s, i) => { if (S.overT > 1 && ui.hot(160, 164 + i * 20, 160, 16)) sel = i; ui.item(c, s, 160, 164 + i * 20, 160, S.overT > 1 && i === sel); });
         c.globalAlpha = 1;
       }

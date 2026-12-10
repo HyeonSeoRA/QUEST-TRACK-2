@@ -8,11 +8,9 @@
     return [
       { label: '음악 크기', value: s.music, key: 'music' },
       { label: '효과음 크기', value: s.sfx, key: 'sfx' },
-      { label: '난이도', choice: true },
       { label: '빛 효과 (번짐·광원)', toggle: 'fx', on: s.fx !== false },
       { label: '시작할 때 전체 화면', toggle: 'autoFull', on: s.autoFull },
       { label: '화면 흔들림', toggle: 'shake', on: s.shake },
-      { label: '선물 낙하 안내선', toggle: 'guide', on: s.guide },
       { label: '전체 화면 켜기 / 끄기', act: 'full' },
       { label: confirmReset ? '정말 지울까요? 한 번 더 누르면 지워져요' : '저장 지우기', act: 'reset' },
       { label: '돌아가기', act: 'back' }
