@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>무너진 왕관 — Fallen Crown</title>
+<meta property="og:title" content="무너진 왕관 — Fallen Crown">
+<meta property="og:description" content="2D 도트 하드코어 보스 레이드 액션">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage"><canvas id="game"></canvas></div>
+<div id="err" hidden>
+  <b>앗, 오류가 났어요. 아래 글을 복사해서 알려 주세요.</b>
+  <textarea id="errText" readonly></textarea>
+  <button id="errClose">닫기</button>
+</div>
+
+<!-- core : 기본 도구 -->
+<script src="js/core/config.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/input.js"></script>
+<script src="js/core/save.js"></script>
+<script src="js/core/audio.js"></script>
+<!-- gfx : 그리기 -->
+<script src="js/gfx/pixel.js"></script>
+<script src="js/gfx/render.js"></script>
+<script src="js/gfx/text.js"></script>
+<script src="js/gfx/fx.js"></script>
+<script src="js/gfx/rig.js"></script>
+<script src="js/gfx/sprites.js"></script>
+<script src="js/gfx/arenas.js"></script>
+<!-- data : 무기와 보스 정보 -->
+<script src="js/data/weapons.js"></script>
+<script src="js/data/bosses.js"></script>
+<!-- game : 전투 -->
+<script src="js/game/hazards.js"></script>
+<script src="js/game/player.js"></script>
+<script src="js/game/boss.js"></script>
+<script src="js/game/bosses/dummy.js"></script>
+<script src="js/game/bosses/warden.js"></script>
+<script src="js/game/bosses/witch.js"></script>
+<script src="js/game/bosses/beast.js"></script>
+<script src="js/game/bosses/bellkeeper.js"></script>
+<script src="js/game/bosses/king.js"></script>
+<script src="js/game/hud.js"></script>
+<!-- scenes : 화면 -->
+<script src="js/scenes/scenes.js"></script>
+<script src="js/scenes/title.js"></script>
+<script src="js/scenes/hub.js"></script>
+<script src="js/scenes/battle.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
