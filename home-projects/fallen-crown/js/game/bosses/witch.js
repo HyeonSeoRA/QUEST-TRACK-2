@@ -75,6 +75,7 @@ class Witch extends Boss {
   handPos() { return { x: this.lx(34), y: this.y - 62 }; }
   *charge(n) {
     this.act('attack1', 0, 3, n, 999);
+    this.warnLine(() => { const h = this.handPos(); return [h.x, h.y, this.p.x, this.p.y - 22]; }, n, 'danger');
     for (let i = 0; i < n; i++) {
       this.faceP();
       const h = this.handPos();
@@ -143,9 +144,11 @@ class Witch extends Boss {
   *swipe() {
     this.faceP();
     this.act('attack2', 0, 3, 16, 999);
+    const dl = U.randi(2, 8);
+    this.warn({ x: -2, y: -56, w: 54, h: 56 }, 14 + dl, 'parry');
     yield* this.track(14);
     this.glint(4, -44, false, '지팡이 휘두르기');
-    yield* this.wait(U.randi(2, 8));
+    yield* this.wait(dl);
     this.act('attack2', 4, 7, 14, 6);
     Snd.swing(0.5); this.vx = this.face * 3;
     this.strike({ x: -2, y: -56, w: 54, h: 56 }, 6, { dmg: 90, kb: 5, parry: true, type: 'curse', fx: 'none' });

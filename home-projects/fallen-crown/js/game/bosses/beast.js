@@ -54,7 +54,9 @@ class Beast extends Boss {
       this.faceP();
       this.act('attack', 0, 4, Math.round((k === 0 ? 18 : 10) / this.spd), 999);
       if (k === 0) this.tag('물어뜯기', 'danger');
-      yield* this.wait(Math.round((k === 0 ? 18 : 10) / this.spd) + (k === n - 1 && n > 1 ? U.randi(0, 12) : 0));
+      const wn = Math.round((k === 0 ? 18 : 10) / this.spd) + (k === n - 1 && n > 1 ? U.randi(0, 12) : 0);
+      this.warn({ x: 18, y: -66, w: 96, h: 50 }, wn, 'danger');
+      yield* this.wait(wn);
       this.act('walk', 0, 8, 12, 6);
       this.vx = this.face * 6 * this.spd;
       Snd.swing(0.6);
@@ -84,9 +86,11 @@ class Beast extends Boss {
   *slam() {
     this.faceP();
     this.act('attack', 0, 6, Math.round(24 / this.spd), 999);
+    const dl = U.randi(4, 12);
+    this.warn({ x: 0, y: -76, w: 70, h: 76 }, Math.round(22 / this.spd) + dl + 3, 'danger');
     yield* this.track(Math.round(22 / this.spd));
     this.tag('몸통 내려치기', 'danger');
-    yield* this.wait(U.randi(4, 12));
+    yield* this.wait(dl);
     this.act('hit', 0, 2, 10, 14);
     Snd.swing(1); this.vx = this.face * 3;
     yield* this.wait(3);
@@ -98,6 +102,7 @@ class Beast extends Boss {
   }
   *tail() {
     this.tag('꼬리 휘두르기', 'danger');
+    this.warn({ x: -110, y: -40, w: 86, h: 40 }, Math.round(14 / this.spd), 'danger');
     this.act('hit', 0, 1, 14, 999);
     yield* this.wait(Math.round(14 / this.spd));
     this.act('walk', 0, 8, 10, 6);
@@ -141,6 +146,7 @@ class Beast extends Boss {
   }
   *chainLash() {
     this.tag('사슬 채찍', 'danger');
+    this.warn({ x: -80, y: -90, w: 160, h: 90 }, 26, 'danger');
     this.act('hit', 0, 2, 26, 999);
     for (let i = 0; i < 26; i++) { if (i % 6 === 0) Snd.clang(); this.lash = 6; yield; }
     Snd.swing(1); Snd.clang(); R.shake(5);
@@ -153,6 +159,7 @@ class Beast extends Boss {
     this.faceP();
     this.act('attack', 0, 9, 30, 999);
     this.tag('서리 숨결', 'danger');
+    this.warn({ x: 36, y: -60, w: 120, h: 60 }, 30, 'danger', { hold: 64 });
     for (let i = 0; i < 30; i++) {
       const h = this.headPos();
       FX.add({ x: h.x + U.rand(-40, 40), y: h.y + U.rand(-40, 40), vx: 0, vy: 0, life: 14, col: '#c8f0ff', glow: true, ground: false });

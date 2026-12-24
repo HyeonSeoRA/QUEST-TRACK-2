@@ -33,9 +33,10 @@ class Warden extends Boss {
   fire() { return this.phase >= 2 ? 'fire' : null; }
 
   // ───── 공격들 ─────
-  *wind(sheet, n, name, red) {
+  *wind(sheet, n, name, red, box, extra = 0) {
     this.faceP();
     this.act(sheet, 0, 1, n, 999);
+    if (box) this.warn(box, n + extra, red ? 'danger' : 'parry');
     yield* this.track(Math.max(4, n - 8));
     this.glint(-10, -66, red, name);
     yield* this.wait(8);
@@ -47,8 +48,9 @@ class Warden extends Boss {
     yield* this.wait(10);
   }
   *sweep() {
-    yield* this.wind('attack2', 28, '휩쓸기');
-    yield* this.wait(U.randi(0, 12));
+    const dl = U.randi(0, 12);
+    yield* this.wind('attack2', 28, '휩쓸기', false, { x: -6, y: -66, w: 98, h: 66 }, dl);
+    yield* this.wait(dl);
     yield* this.swing('attack2', { x: -6, y: -66, w: 98, h: 66 }, { dmg: 115, kb: 5, parry: true });
     if (this.phase >= 2) { Snd.fire(); this.spawn(new Wave({ x: this.lxs(50), dir: this.face, kind: 'fire', spd: 4.2, h: 16, life: 46, dmg: 60 })); }
     yield* this.wait(28);
@@ -56,9 +58,11 @@ class Warden extends Boss {
   *slam(delayMax) {
     this.faceP();
     this.act('attack1', 0, 1, 26, 999);
+    const dl = Math.random() < 0.5 ? U.randi(12, delayMax) : 0;
+    this.warn({ x: 4, y: -84, w: 74, h: 84 }, 24 + dl + 4, 'danger');
     yield* this.track(24, 0.3);
-    if (Math.random() < 0.5) { const n = U.randi(12, delayMax); for (let i = 0; i < n; i++) { this.faceP(); yield; } }
-    this.glint(-8, -70, false, '내려찍기');
+    for (let i = 0; i < dl; i++) { this.faceP(); yield; }
+    this.glint(-8, -70, true, '내려찍기');
     yield* this.wait(4);
     yield* this.swing('attack1', { x: 4, y: -84, w: 74, h: 84 }, { dmg: 150, kb: 6 }, 2);
     const ix = this.lxs(62);
@@ -75,9 +79,11 @@ class Warden extends Boss {
   *thrust() {
     this.faceP();
     this.act('attack2', 0, 0, 24, 999);
+    const dl = U.randi(6, 16);
+    this.warn({ x: 8, y: -58, w: 160, h: 40 }, 20 + dl, 'parry');
     yield* this.track(20);
     this.glint(30, -42, false, '돌진 찌르기');
-    yield* this.wait(U.randi(6, 16));
+    yield* this.wait(dl);
     this.act('attack2', 1, 3, 16, 10);
     Snd.swing(1);
     this.strike({ x: 8, y: -58, w: 84, h: 40 }, 10, { dmg: 120, kb: 5, parry: true, fx: 'thrust', fxCol: '#ffe0c0' });
@@ -85,10 +91,11 @@ class Warden extends Boss {
     yield* this.wait(36);
   }
   *combo() {
-    yield* this.wind('attack2', 18, '3연격');
+    yield* this.wind('attack2', 18, '3연격', false, { x: -6, y: -66, w: 98, h: 66 });
     yield* this.swing('attack2', { x: -6, y: -66, w: 98, h: 66 }, { dmg: 115, kb: 5, parry: true });
     this.faceP();
     this.act('attack3', 0, 1, 8, 999);
+    this.warn({ x: 0, y: -92, w: 82, h: 92 }, 8, 'parry');
     yield* this.wait(8);
     yield* this.swing('attack3', { x: 0, y: -92, w: 82, h: 92 }, { dmg: 100, kb: 4, parry: true }, 2);
     yield* this.slam(24);
@@ -98,6 +105,7 @@ class Warden extends Boss {
   *stomp() {
     this.act('jump', 0, 1, 18, 999);
     this.tag('발 구르기', 'danger');
+    this.warn({ x: -64, y: -24, w: 128, h: 24 }, 18, 'danger');
     yield* this.wait(18);
     this.act('crouch', 0, 1, 6, 20);
     this.strike({ x: -64, y: -24, w: 128, h: 24 }, 5, { dmg: 85, kb: 7, down: true, fx: 'none' });
@@ -116,6 +124,7 @@ class Warden extends Boss {
     this.vy = -9; this.onGround = false;
     const air = 2 * 9 / CFG.GRAV;
     this.vx = U.clamp((this.p.x - this.x) / air, -8, 8);
+    { const lx = this.x + this.vx * air; this.warnAt({ x: lx - 70, y: CFG.GROUND - 90, w: 140, h: 90 }, Math.round(air), 'danger'); }
     Snd.whoosh();
     this.act('jump', 0, 1, 10, 999);
     let i = 0;
@@ -133,6 +142,7 @@ class Warden extends Boss {
   *flameSpin() {
     this.faceP();
     this.act('attack3', 0, 1, 26, 999);
+    this.warn({ x: -84, y: -68, w: 168, h: 68 }, 30, 'danger', { hold: 30 });
     yield* this.track(22);
     this.glint(-20, -60, true, '불꽃 회전');
     yield* this.wait(8);
@@ -161,6 +171,7 @@ class Warden extends Boss {
   *fireWave() {
     this.faceP();
     this.act('crouch', 0, 2, 22, 999);
+    this.warn({ x: 0, y: -26, w: 360, h: 26 }, 30, 'danger');
     yield* this.track(20);
     this.glint(40, -6, true, '불길 긋기');
     yield* this.wait(10);

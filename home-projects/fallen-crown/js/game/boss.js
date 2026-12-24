@@ -90,6 +90,11 @@ class Boss {
     if (red) Snd.curse(); else Snd.glint();
   }
   spawn(h) { return this.W.spawn(h); }
+  // 공격 범위 예고. box 는 strike 와 같은 모양이고, n 프레임 뒤에 맞아요 (노랑=패링, 빨강=회피)
+  warn(box, n, kind = 'danger', o = {}) { return this.spawn(new Tele(Object.assign({ boss: this, rel: box, dur: Math.max(4, n), tk: kind }, o))); }
+  warnAt(box, n, kind = 'danger', o = {}) { return this.spawn(new Tele(Object.assign({ box, dur: Math.max(4, n), tk: kind }, o))); }
+  warnCircle(fn, r, n, kind = 'danger', o = {}) { return this.spawn(new Tele(Object.assign({ boss: this, shape: 'circle', centerFn: fn, r, dur: Math.max(4, n), tk: kind }, o))); }
+  warnLine(fn, n, kind = 'danger', o = {}) { return this.spawn(new Tele(Object.assign({ boss: this, shape: 'line', lineFn: fn, dur: Math.max(4, n), tk: kind, hold: 2 }, o))); }
 
   hurtboxes() { const w = this.def.w || 30, h = this.def.h || 60; return [{ x: this.x - w / 2, y: this.y - h, w, h }]; }
   get cy() { return this.y - (this.def.h || 60) / 2; }
@@ -163,7 +168,8 @@ class Boss {
   enterPhase2(col = '#ffffff') {
     this.phase = 2; Music.setPhase(2); this.W.arena.phase = 2;
     R.flash(col, 0.45); R.shake(10);
-    this.W.banner2 = 90;
+    R.zoom(1.12, this.x, this.cy, 40);
+    this.W.banner2 = 160;
   }
 
   takeDamage(dmg, poiseDmg, src, o = {}) {

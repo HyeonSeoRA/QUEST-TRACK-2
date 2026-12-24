@@ -30,6 +30,7 @@ const HUD = {
     HUD.bar(u, 14, 22, stW, 3, Math.max(0, p.st) / p.maxSt, 0, p.st < 15 ? '#6a7a3a' : '#3a8a4a', '#7ad08a');
     for (let i = 0; i < p.maxFlasks; i++) HUD.flask(u, 14 + i * 10, 31, i < p.flasks);
     Txt.draw(u, p.wpn.name, 14, 44, { size: 10, color: '#a89a8a' });
+    Object.keys(p.rel || {}).forEach((id, i) => drawRelic(u, Txt.width(u, p.wpn.name, 10) + 26 + i * 13, 50, id, 0.8));
   },
   boss(u, b, name, t) {
     const { W, H } = CFG;

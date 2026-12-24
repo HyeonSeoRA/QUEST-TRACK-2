@@ -56,9 +56,11 @@ class Bellkeeper extends Boss {
   *bellSwing() {
     this.faceP();
     this.pose({ bellA: -2.1, chainL: 34, tilt: -0.2, armB: -0.6 }, 0.1);
+    const dl = U.randi(4, 14);
+    this.warnCircle(() => this.hand(), 86, 26 + dl, 'danger', { hold: 12 });
     yield* this.track(26);
     this.glint(-14, -14, true, '종 휘두르기');
-    yield* this.wait(U.randi(4, 14));
+    yield* this.wait(dl);
     this.actPlay('attack', 1.4);
     Snd.whoosh(); Snd.swing(1);
     this.bellHit = { dmg: 120, kb: 6, done: false };
@@ -90,6 +92,7 @@ class Bellkeeper extends Boss {
     this.pose({ bellA: -0.8, chainL: 18, tilt: -0.3, wingSpread: 1 }, 0.1);
     for (let i = 0; i < 34; i++) { this.vx = -this.dirTo() * 0.8; this.faceP(); yield; }
     this.glint(0, -40, true, '급강하');
+    this.warnLine(() => [this.x, this.y - 40, this.p.x, CFG.GROUND - 10], 10, 'danger');
     this.actPlay('attack', 0.8);
     yield* this.wait(10);
     const tx = this.p.x, ty = CFG.GROUND - 10;
@@ -120,6 +123,7 @@ class Bellkeeper extends Boss {
     const n = this.phase >= 2 ? 3 : 2;
     this.tag('종소리 — 고리에 맞춰 구르기', 'danger');
     this.pose({ bellA: -0.3, chainL: 22, tilt: -0.15, wingSpread: 0.6 }, 0.1);
+    this.warnCircle(() => this.bellPos(), 70, 26, 'danger');
     yield* this.wait(26);
     for (let k = 0; k < n; k++) {
       this.pose({ bellA: 0.6 }, 0.5);
@@ -195,6 +199,7 @@ class Bellkeeper extends Boss {
   *bellSpin() {
     this.faceP();
     this.pose({ bellA: -1, chainL: 40, tilt: 0 }, 0.1);
+    this.warnCircle(() => this.hand(), 92, 28, 'danger', { hold: 48 });
     yield* this.wait(20);
     this.glint(0, -20, true, '종 회전');
     yield* this.wait(8);

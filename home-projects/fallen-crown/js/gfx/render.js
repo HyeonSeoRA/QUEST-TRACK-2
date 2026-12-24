@@ -12,6 +12,9 @@ const R = (() => {
   const lights = [];
   const flash = { a: 0, col: '#ffffff', decay: 0.88 };
   let bloom = 1;
+  // 캔버스 흐림 필터를 쓸 수 있으면 빛 번짐을 매끄럽게 (자잘한 점이 안 보이게)
+  const canFilter = (() => { try { const c = mk(4, 4).getContext('2d'); c.filter = 'blur(2px)'; return c.filter === 'blur(2px)'; } catch (e) { return false; } })();
+  const zoom = { z: 1, target: 1, fx: 0, fy: 0, t: 0 };
 
   function init(canvas) {
     disp = canvas; dctx = disp.getContext('2d');
@@ -77,8 +80,10 @@ const R = (() => {
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(light, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.8;
+    ctx.globalAlpha = 0.5;
+    if (canFilter) ctx.filter = 'blur(1px)';
     ctx.drawImage(glow, 0, 0);
+    ctx.filter = 'none';
     ctx.restore();
   }
 
@@ -87,18 +92,33 @@ const R = (() => {
     dctx.globalAlpha = 1;
     dctx.globalCompositeOperation = 'source-over';
     dctx.imageSmoothingEnabled = false;
-    dctx.drawImage(scene, 0, 0, disp.width, disp.height);
+    // 카메라 줌 (치명타, 패링, 보스 처치 순간에 살짝 다가가요)
+    if (zoom.t > 0) { zoom.t--; zoom.z += (zoom.target - zoom.z) * 0.25; } else zoom.z += (1 - zoom.z) * 0.08;
+    let sx = 0, sy = 0, sw = W, sh = H;
+    if (zoom.z > 1.002) {
+      sw = W / zoom.z; sh = H / zoom.z;
+      sx = U.clamp(zoom.fx + tx() - sw / 2, 0, W - sw); sy = U.clamp(zoom.fy + ty() - sh / 2, 0, H - sh);
+    }
+    dctx.drawImage(scene, sx, sy, sw, sh, 0, 0, disp.width, disp.height);
     if (bloom > 0) {
-      // 빛나는 것들만 모아 둔 glow 캔버스를 작게 줄였다 키우면 부드럽게 번져요
+      const sub = (cv) => [sx * cv.width / W, sy * cv.height / H, sw * cv.width / W, sh * cv.height / H];
       for (const [c, cv] of [[b1c, b1], [b2c, b2], [b3c, b3]]) { c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = true; }
-      b1c.drawImage(glow, 0, 0, b1.width, b1.height);
-      b2c.drawImage(b1, 0, 0, b2.width, b2.height);
-      b3c.drawImage(b2, 0, 0, b3.width, b3.height);
       dctx.imageSmoothingEnabled = true;
       dctx.globalCompositeOperation = 'lighter';
-      dctx.globalAlpha = 0.45 * bloom; dctx.drawImage(b1, 0, 0, disp.width, disp.height);
-      dctx.globalAlpha = 0.55 * bloom; dctx.drawImage(b2, 0, 0, disp.width, disp.height);
-      dctx.globalAlpha = 0.7 * bloom; dctx.drawImage(b3, 0, 0, disp.width, disp.height);
+      if (canFilter) {
+        // 빛나는 것들만 모아 둔 캔버스를 진짜로 흐리게 해서 부드럽게 번지게
+        b1c.filter = 'blur(2px)'; b1c.drawImage(glow, 0, 0, b1.width, b1.height); b1c.filter = 'none';
+        b2c.filter = 'blur(4px)'; b2c.drawImage(glow, 0, 0, b2.width, b2.height); b2c.filter = 'none';
+        dctx.globalAlpha = 0.6 * bloom; dctx.drawImage(b1, ...sub(b1), 0, 0, disp.width, disp.height);
+        dctx.globalAlpha = 0.85 * bloom; dctx.drawImage(b2, ...sub(b2), 0, 0, disp.width, disp.height);
+      } else {
+        b1c.drawImage(glow, 0, 0, b1.width, b1.height);
+        b2c.drawImage(b1, 0, 0, b2.width, b2.height);
+        b3c.drawImage(b2, 0, 0, b3.width, b3.height);
+        dctx.globalAlpha = 0.45 * bloom; dctx.drawImage(b1, ...sub(b1), 0, 0, disp.width, disp.height);
+        dctx.globalAlpha = 0.55 * bloom; dctx.drawImage(b2, ...sub(b2), 0, 0, disp.width, disp.height);
+        dctx.globalAlpha = 0.7 * bloom; dctx.drawImage(b3, ...sub(b3), 0, 0, disp.width, disp.height);
+      }
       dctx.globalAlpha = 1;
       dctx.globalCompositeOperation = 'source-over';
     }
@@ -121,6 +141,8 @@ const R = (() => {
     shake(n) { cam.shake = Math.max(cam.shake, n); },
     flash(col, a = 0.6, decay = 0.88) { flash.col = col; flash.a = Math.max(flash.a, a); flash.decay = decay; },
     setBloom(v) { bloom = v; },
+    zoom(z, wx, wy, frames = 30) { if (z >= zoom.target || zoom.t <= 0) { zoom.target = z; zoom.fx = wx; zoom.fy = wy; zoom.t = frames; } },
+    resetZoom() { zoom.z = 1; zoom.target = 1; zoom.t = 0; },
     toScreenX: x => x + tx(), toScreenY: y => y + ty(),
   };
 })();

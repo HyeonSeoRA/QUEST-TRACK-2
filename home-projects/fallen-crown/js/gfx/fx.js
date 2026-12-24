@@ -80,8 +80,11 @@ const FX = (() => {
           PX.star(g, p.x, p.y, Math.max(1, Math.round(p.s * (t < 0.5 ? t * 2 : 1))), col);
           break;
         default:
-          PX.rect(c, p.x - s / 2, p.y - s / 2, s, s, col);
-          if (p.glow) PX.rect(g, p.x - s / 2, p.y - s / 2, s, s, col);
+          if (p.glow) {
+            const gs = Math.max(2, s);
+            PX.rect(c, p.x - gs / 2, p.y - gs / 2, gs, gs, col);
+            PX.circle(g, p.x, p.y, gs * 0.9 + 0.5, col);
+          } else PX.rect(c, p.x - s / 2, p.y - s / 2, s, s, col);
       }
       if (p.light) R.addLight(p.x, p.y, p.light * t, p.lightCol || col, 0.5);
     }
@@ -116,13 +119,13 @@ const FX = (() => {
     ring(x, y, r0, r1, col, life = 20, th = 2, glow = true) { add({ x, y, r0, r1, col, life, th, type: 'ring', glow, ground: false }); },
     embers(x, y, n = 6, col = '#ffb040', col2 = '#ff3a10', spread = 6) {
       for (let i = 0; i < n; i++) {
-        add({ x: x + U.rand(-spread, spread), y: y + U.rand(-spread, spread), vx: U.rand(-0.4, 0.4), vy: U.rand(-1.2, -0.2), g: -0.005, drag: 0.985, life: U.randi(40, 100), col, col2, glow: true, wob: 0.03, ground: false });
+        add({ x: x + U.rand(-spread, spread), y: y + U.rand(-spread, spread), vx: U.rand(-0.4, 0.4), vy: U.rand(-1.2, -0.2), g: -0.005, drag: 0.985, life: U.randi(40, 100), s: 2, col, col2, glow: true, wob: 0.03, ground: false });
       }
     },
     burst(x, y, n = 12, col = '#fff', spd = 3, col2 = null, life = 24) {
       for (let i = 0; i < n; i++) {
         const a = U.rand(0, Math.PI * 2), v = U.rand(spd * 0.3, spd);
-        add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.9, life: U.randi(life * 0.5, life), col, col2, glow: true, s: U.randi(1, 2), ground: false });
+        add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.9, life: U.randi(life * 0.5, life), col, col2, glow: true, s: U.randi(2, 3), ground: false });
       }
     },
     debris(x, y, n = 6, col = '#4a3e3a', spd = 3) {

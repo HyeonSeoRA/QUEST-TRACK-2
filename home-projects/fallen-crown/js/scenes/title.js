@@ -44,8 +44,7 @@ const Title = {
     R.beginFrame();
     R.screen();
     const OFF = H - 270;
-    c.fillStyle = '#06040c'; c.fillRect(0, 0, W, OFF + 1);
-    c.drawImage(this.bg, 0, OFF);
+    c.drawImage(this.bg, 0, 0);
     // 언덕 위의 기사
     drawSprite(c, 'knight', 'idle', Math.floor(this.t / 6) % 10, 150, 210 + OFF, 2, 1, { alpha: 1 });
     FX.draw(c, g);

@@ -17,6 +17,15 @@ const Battle = {
     this.player = new Player(this);
     this.boss = new BOSS_CLASS[def.id](this, def);
     this.isDummy = def.id === 'dummy';
+    // 시련 (저주) 과 보스 러시
+    this.curses = this.isDummy ? {} : Object.assign({}, Save.d.curses || {});
+    if (this.curses.venom) this.dmgTaken *= 1.5;
+    if (this.curses.empty) { this.player.maxFlasks = 0; this.player.flasks = 0; }
+    if (this.curses.frenzy) { const b = this.boss; b.maxHp = b.hp = b.hpLag = Math.round(b.maxHp * 1.3); b.spdK *= 1.15; }
+    this.rush = o.rush || null;
+    if (this.rush) { const p = this.player; p.hp = p.hpLag = Math.min(p.maxHp, this.rush.hp); p.flasks = Math.min(p.flasks, this.rush.flasks); }
+    this.banner2 = 0; this.evT = 0;
+    R.resetZoom();
     if (CFG.HPF) { this.boss.hp = this.boss.hpLag = Math.round(this.boss.maxHp * CFG.HPF); }
     const S = Save.d;
     if (!this.isDummy) { S.tries[def.id] = (S.tries[def.id] || 0) + 1; Save.write(); }
@@ -30,6 +39,7 @@ const Battle = {
     Music.play(def.music);
     Input.menuMode = false;
     this.bot = CFG.BOT ? { t: 0, mode: 'approach' } : null;
+    if (this.bot) { this.player.x = this.boss.x - 110; R.cam.x = U.clamp(this.player.x - 200, 0, this.arena.w - CFG.W); }
   },
   // ───── 판정 도우미 ─────
   spawn(h) { this.hazards.push(h); return h; },
@@ -72,6 +82,7 @@ const Battle = {
     const dir = (src && src.x != null ? (tg.x > src.x ? 1 : -1) : 1);
     const ok = tg.takeDamage(Math.round(info.dmg), info.poise || 10, src);
     if (!ok) { FX.spark(hx, hy, dir > 0 ? Math.PI : 0, 6, '#ffffff'); return; }
+    FX.text(hx + U.rand(-6, 6), hy - 8, String(Math.round(info.dmg)), info.heavy ? '#ffd890' : '#f0e8e0', 10, 34);
     FX.spark(hx, hy, dir > 0 ? 0 : Math.PI, 9, info.fire ? '#ffb060' : '#ffe8c0');
     if (tg.bleeds !== false) FX.blood(hx, hy, dir, 7);
     else FX.debris(hx, hy, 5, '#c8a860', 2);
@@ -89,7 +100,9 @@ const Battle = {
     const x = hb.x + hb.w / 2, y = hb.y + hb.h * 0.45;
     FX.blood(x, y, pl.face, 26); FX.spark(x, y, pl.face > 0 ? 0 : Math.PI, 20, '#fff0c0', 1.2, 6);
     FX.text(x, hb.y - 8, '치명타!', '#ffd060', 12, 70);
+    FX.text(x, hb.y + 8, String(dmg), '#ffd060', 15, 60);
     Snd.crit(); R.shake(9); R.flash('#ff3030', 0.2);
+    R.zoom(1.18, x, y, 30);
     this.hitstop(16);
     if (!this.isDummy && tg === this.boss) this.addEmbers(Math.round(dmg * 0.35));
   },
@@ -102,6 +115,34 @@ const Battle = {
     FX.ring(x, y, 2, 26, '#fff6c0', 16, 2);
     R.addLight(x, y, 90, '#fff0c0', 1);
     if (!ok) FX.text(pl.x, pl.y - 36, '튕겨 냄', '#d8d8f0', 10, 40);
+    R.zoom(1.1, x, y, 18);
+  },
+  // 구르기 시작 직후에 공격을 흘리면: 잠깐 느려지고 기력 회복 + 반격 기회 (공격력 1.3배)
+  onPerfectDodge(pl, src) {
+    this.slowT = Math.max(this.slowT, 28);
+    pl.st = Math.min(pl.maxSt, pl.st + 25);
+    pl.counterT = 90;
+    FX.text(pl.x, pl.y - 52, '완벽 회피', '#9ad8ff', 12, 50);
+    FX.ring(pl.x, pl.y - 20, 4, 34, '#9ad8ff', 16, 2);
+    Snd.glint(); Snd.whoosh();
+    R.zoom(1.08, pl.x, pl.y - 20, 16);
+    if (pl.rel.bell_shard) {
+      Snd.bell(260, 0.35);
+      this.spawn(new Ring({ owner: 'player', kind: 'light', x: pl.x, y: pl.y - 20, r: 6, spd: 4.5, th: 10, maxR: 130, dmg: Math.round(pl.wpn.atk * pl.atkMul * 1.2), poise: 25 }));
+    }
+  },
+  curseCount() { return ['venom', 'empty', 'frenzy'].filter(k => this.curses[k]).length; },
+  curseMul() { return 1 + (this.curses.venom ? 0.5 : 0) + (this.curses.empty ? 0.5 : 0) + (this.curses.frenzy ? 0.4 : 0); },
+  // 2페이즈가 되면 보스방에도 위험이 생겨요
+  arenaEvent() {
+    const id = this.arena.id, every = { gate: 300, swamp: 340, canyon: 260, tower: 280, throne: 340 }[id];
+    if (!every || ++this.evT % every) return;
+    const w = this.arena.w, px = U.clamp(this.player.x + U.rand(-140, 140), 40, w - 40);
+    if (id === 'gate') for (const o of [-60, 0, 60]) this.spawn(new Faller({ x: U.clamp(px + o, 30, w - 30), delay: 44 + Math.abs(o) / 3, kind: 'fire', dmg: 60, size: 6 }));
+    else if (id === 'swamp') this.spawn(new Blast({ x: px, y: CFG.GROUND - 6, r: 40, delay: 60, dmg: 55, kind: 'poison', kb: 4 }));
+    else if (id === 'canyon') for (const o of [-40, 40]) this.spawn(new Faller({ x: U.clamp(px + o, 30, w - 30), delay: 44, kind: 'ice', dmg: 60, size: 6 }));
+    else if (id === 'tower') this.spawn(new Bolt({ x: px, delay: 54, dmg: 70 }));
+    else if (id === 'throne') this.spawn(new Pillar({ kind: 'dark', x: px, w: 30, h: 320, delay: 56, dur: 22, dmg: 70, kb: 5 }));
   },
   onPlayerDeath() {
     const S = Save.d;
@@ -123,11 +164,30 @@ const Battle = {
     this.extras.forEach(e => e.takeDamage && e.takeDamage());
     Music.stop(3); this.hitstop(24);
     R.flash('#ffffff', 0.7, 0.93); R.shake(10); Snd.boom(1.6); Snd.crit();
+    R.zoom(1.22, b.x, b.cy, 70);
     const first = !S.beaten[def.id];
-    const reward = Math.round(def.reward * (first ? 1 : 0.5));
+    // 등급: 맞은 횟수, 물약 쓴 횟수, 걸린 시간, 켠 시련으로 계산
+    const p = this.player, secs = this.t / 60;
+    const score = 100 - p.hitsTaken * 6 - p.flasksUsed * 8 - Math.max(0, secs - (def.par || 120)) * 0.4 + this.curseCount() * 5;
+    const rank = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 55 ? 'B' : score >= 40 ? 'C' : 'D';
+    const rankMul = { S: 1.3, A: 1.15 }[rank] || 1;
+    const reward = Math.round(def.reward * (first ? 1 : 0.5) * this.curseMul() * rankMul);
     if (this.drop) { this.run += this.drop.amount; this.drop = null; S.drop = null; }
-    this.result = { reward, run: this.run, first, time: this.t, weapon: first && def.weapon ? WEAPONS[def.weapon].name : null, flask: first && S.flasks < 7 };
+    S.relics = S.relics || []; S.ranks = S.ranks || {};
+    const relic = first && def.relic && !S.relics.includes(def.relic) ? def.relic : null;
+    if (relic) S.relics.push(relic);
+    const RO = 'SABCD';
+    if (!S.ranks[def.id] || RO.indexOf(rank) < RO.indexOf(S.ranks[def.id])) S.ranks[def.id] = rank;
+    this.result = { reward, run: this.run, first, time: this.t, weapon: first && def.weapon ? WEAPONS[def.weapon].name : null, flask: first && S.flasks < 7, rank, relic: relic ? RELICS[relic].name : null, hits: p.hitsTaken };
     S.embers += this.run + reward; this.run = 0;
+    if (this.rush) {
+      this.rush.time += this.t;
+      if (this.rush.idx === RUSH.length - 1) {
+        S.rushClears = (S.rushClears || 0) + 1;
+        if (!S.rushBest || this.rush.time < S.rushBest) S.rushBest = this.rush.time;
+        S.embers += 8000; this.result.rushDone = true; this.result.reward += 8000;
+      }
+    }
     S.beaten[def.id] = true;
     S.best[def.id] = Math.min(S.best[def.id] || 1e9, this.t);
     if (first) {
@@ -148,6 +208,7 @@ const Battle = {
     Input.menuMode = this.paused || this.state === 'dead' || this.state === 'result';
     if (this.paused) return this.updatePause();
     if (Input.pressed('pause') && (this.state === 'fight' || this.state === 'intro')) { this.paused = true; this.pauseSel = 0; Snd.ui(); return; }
+    if (CFG.BOT) document.title = [this.state, 't=' + this.t, 'p=' + this.player.state + ':' + this.player.t, 'b=' + (this.boss.gen ? 'gen' : '-') + ':' + this.boss.stunT, 'hs=' + this.hitstopT, 'sl=' + this.slowT, 'haz=' + this.hazards.length].join(' ');
     this.stT++;
     if (this.state === 'intro') {
       if (!b.gen || CFG.BOT || (this.stT > 40 && Input.pressed('confirm') && !this.firstTry)) {
@@ -168,6 +229,8 @@ const Battle = {
     for (const h of this.hazards) h.update(this);
     this.hazards = this.hazards.filter(h => !h.dead);
     FX.update();
+    if (this.banner2 > 0) this.banner2--;
+    if (this.state === 'fight' && b.phase >= 2 && !b.dead && !this.isDummy) this.arenaEvent();
     if (this.gainT > 0 && --this.gainT === 0) this.gain = 0;
     // 잃어버린 잔불 줍기
     if (this.drop && Math.abs(p.x - this.drop.x) < 12 && !p.dead) {
@@ -226,11 +289,17 @@ const Battle = {
       let pick = Input.pressed('confirm') ? this.endSel : -1;
       const ck = this.endRects ? Menu.clicked(this.endRects) : -1;
       if (ck >= 0) pick = ck;
+      if (pick === 0 && this.rush) { Snd.ok(); Scenes.go(Battle, { boss: RUSH[0], rush: { idx: 0, hp: 1e9, flasks: 99, time: 0 } }); return; }
       if (pick === 0) { Snd.ok(); Scenes.go(Battle, { boss: this.def.id }); }
       if (pick === 1) { Snd.ok(); Scenes.go(Hub); }
     } else if (Input.pressed('confirm') || Input.mouse.click) {
       Snd.ok();
-      if (this.def.id === 'king' && this.result && this.result.first) Scenes.go(Ending);
+      if (this.rush && !this.result.rushDone) {
+        const r = this.rush;
+        Scenes.go(Battle, { boss: RUSH[r.idx + 1], rush: { idx: r.idx + 1, hp: this.player.hp, flasks: this.player.flasks, time: r.time } });
+        return;
+      }
+      if (this.def.id === 'king' && this.result && this.result.first && !this.rush) Scenes.go(Ending);
       else Scenes.go(Hub);
     }
   },
@@ -258,7 +327,7 @@ const Battle = {
     R.world();
     FX.drawDecals(c);
     if (this.drop) this.drawDrop(c, g);
-    const isBack = h => h instanceof Pillar || h instanceof Wave || h instanceof Pool;
+    const isBack = h => h instanceof Tele || h instanceof Pillar || h instanceof Wave || h instanceof Pool;
     for (const h of this.hazards) if (isBack(h)) h.draw(c, g);
     this.boss.draw(c, g);
     for (const e of this.extras) e.draw(c, g);
@@ -305,6 +374,10 @@ const Battle = {
         } else HUD.boss(u, b, this.def.name, this.t);
       }
       if (!this.isDummy) HUD.embers(u, S.embers + this.run, this.t, this.gainT > 0 ? this.gain : 0);
+      const cn = TRIALS.filter(tr => this.curses[tr.k]).map(tr => tr.name);
+      if (cn.length) Txt.draw(u, '시련: ' + cn.join(' · '), 14, 72, { size: 10, color: '#e07060', outline: '#0a0608' });
+      if (this.rush) Txt.draw(u, '보스 러시 ' + (this.rush.idx + 1) + ' / ' + RUSH.length, W / 2, 10, { size: 12, color: '#f0c070', align: 'center', outline: '#0a0608' });
+      if (p.counterT > 0) Txt.draw(u, '반격 기회!', 14, cn.length ? 86 : 72, { size: 10, color: '#9ad8ff', outline: '#0a0608', alpha: Math.min(1, p.counterT / 20) });
     }
     if (this.isDummy && this.stT < 600) {
       const a = Math.min(1, (600 - this.stT) / 60);
@@ -316,7 +389,14 @@ const Battle = {
       HUD.bossTitle(u, this.def.name, this.def.title, a);
       if (!this.firstTry && this.stT > 40) Txt.draw(u, 'Enter 건너뛰기', W - 10, H - 14, { size: 10, color: '#6a5a5a', align: 'right' });
     }
-    if (this.state === 'fight' && b.phase >= 2 && b.W.banner2 > 0) b.W.banner2--;
+    // 2페이즈 시작 문구
+    if (this.banner2 > 0 && this.state === 'fight') {
+      const k = this.banner2, a = Math.min(1, (160 - k) / 15) * Math.min(1, k / 25), y = Math.round(H * 0.26);
+      u.globalAlpha = a * 0.55; u.fillStyle = '#000'; u.fillRect(0, y - 8, W, 44); u.globalAlpha = 1;
+      u.globalAlpha = a; u.fillStyle = '#ff5a3a'; u.fillRect(W / 2 - 120, y - 8, 240, 1); u.fillRect(W / 2 - 120, y + 35, 240, 1); u.globalAlpha = 1;
+      Txt.draw(u, this.def.p2 || '광폭화', W / 2, y, { size: 15, color: '#ff7a5a', align: 'center', outline: '#1a0204', od: 2, alpha: a });
+      Txt.draw(u, '— 2 페이즈 —', W / 2, y + 20, { size: 10, color: '#d8a090', align: 'center', alpha: a });
+    }
     // 쓰러짐
     if (this.player.dead && (this.state === 'dead' || this.state === 'result')) {
       const st = this.state === 'dead' ? this.stT : 200 + this.stT;
@@ -326,7 +406,7 @@ const Battle = {
       if (this.state === 'result') {
         const lost = S.drop ? S.drop.amount : 0;
         if (lost > 0) Txt.draw(u, '잔불 ' + lost + ' 을(를) 쓰러진 자리에 떨어뜨렸어요. 다시 와서 주우세요.', W / 2, H * 0.42 + 50, { size: 10, color: '#c8a090', align: 'center' });
-        this.endRects = Menu.draw(u, ['다시 도전', '제단으로 돌아가기'], this.endSel, W / 2, H * 0.42 + 72, { align: 'center', gap: 16 });
+        this.endRects = Menu.draw(u, [this.rush ? '러시 처음부터' : '다시 도전', '제단으로 돌아가기'], this.endSel, W / 2, H * 0.42 + 72, { align: 'center', gap: 16 });
       }
     }
     // 승리
@@ -334,19 +414,25 @@ const Battle = {
       const st = this.state === 'victory' ? this.stT : 300 + this.stT;
       const a = U.clamp((st - 90) / 50, 0, 1) * (st > 260 ? U.clamp((330 - st) / 30, 0.35, 1) : 1);
       if (st === 92) Snd.victory();
-      const title = this.isDummy ? '수련 끝' : this.def.id === 'king' ? '왕관이 다시 빛난다' : '왕관 조각을 되찾았다';
+      const title = this.isDummy ? '수련 끝' : this.rush ? (this.result && this.result.rushDone ? '보스 러시 완주!' : '다음 보스로') : this.def.id === 'king' ? '왕관이 다시 빛난다' : '왕관 조각을 되찾았다';
       HUD.banner(u, title, null, '#f0c868', a);
       if (this.state === 'result') {
         const r = this.result, x = W / 2;
-        HUD.panel(u, x - 110, 160, 220, 86);
-        const rows = [['얻은 잔불', String(r.reward + r.run)], ['걸린 시간', U.fmtTime(r.time)]];
+        const rows = [['얻은 잔불', String(r.reward + r.run)], ['걸린 시간', U.fmtTime(r.time)], ['맞은 횟수', String(r.hits)]];
         if (r.weapon) rows.push(['새 무기', r.weapon]);
+        if (r.relic) rows.push(['새 유물', r.relic]);
         if (r.flask) rows.push(['물약', '+1 (' + S.flasks + '개)']);
+        if (this.rush && r.rushDone) rows.push(['러시 기록', U.fmtTime(this.rush.time)]);
+        const ph = rows.length * 14 + 34, py = 196;
+        HUD.panel(u, x - 140, py, 280, ph);
+        // 큰 등급 글자
+        Txt.draw(u, r.rank, x - 112, py + 8, { size: 30, color: RANK_COL[r.rank], align: 'center', outline: '#0a0406', od: 2 });
+        Txt.draw(u, '등급', x - 112, py + 44, { size: 10, color: '#8a7a6a', align: 'center' });
         rows.forEach((row, i) => {
-          Txt.draw(u, row[0], x - 98, 170 + i * 14, { size: 10, color: '#a89888' });
-          Txt.draw(u, row[1], x + 98, 170 + i * 14, { size: 10, color: '#f0d8a0', align: 'right' });
+          Txt.draw(u, row[0], x - 76, py + 10 + i * 14, { size: 10, color: '#a89888' });
+          Txt.draw(u, row[1], x + 126, py + 10 + i * 14, { size: 10, color: '#f0d8a0', align: 'right' });
         });
-        if (this.stT > 30) Txt.draw(u, 'Enter', x, 232, { size: 10, color: '#8a7a6a', align: 'center' });
+        if (this.stT > 30) Txt.draw(u, this.rush && !r.rushDone ? 'Enter 다음 보스' : 'Enter', x, py + ph - 14, { size: 10, color: '#8a7a6a', align: 'center' });
       }
     }
     if (this.paused) {

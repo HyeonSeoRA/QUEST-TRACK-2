@@ -1,5 +1,5 @@
 'use strict';
-// 등불 제단 — 보스 고르기, 무기 바꾸기, 성장(레벨 업), 수련장
+// 등불 제단 — 보스 고르기, 무기, 유물, 성장(레벨 업), 시련, 수련장
 const STAT_INFO = [
   { k: 'vit', name: '체력', desc: '최대 체력이 늘어나요.' },
   { k: 'end', name: '지구력', desc: '기력(초록 막대)이 늘어나요. 더 많이 구르고 휘둘러요.' },
@@ -18,20 +18,22 @@ const STORY = [
 ];
 
 const Hub = {
-  tabs: ['도전', '무기', '성장', '수련'],
+  tabs: ['도전', '무기', '유물', '성장', '시련', '수련'],
   enter(o) {
     this.t = 0; this.tab = 0; this.msg = null; this.msgT = 0;
     const firstOpen = BOSSES.findIndex(b => bossUnlocked(b) && !Save.d.beaten[b.id]);
-    this.sel = [Math.max(0, firstOpen), Math.max(0, WEAPON_ORDER.indexOf(Save.d.weapon)), 0, 0];
+    this.sel = [Math.max(0, firstOpen), Math.max(0, WEAPON_ORDER.indexOf(Save.d.weapon)), 0, 0, 0, 0];
     this.bg = this.bg || Arenas.paintHub();
     this.story = o.fresh ? 0 : -1;
+    const qt = Number(new URLSearchParams(location.search).get('tab'));
+    if (qt >= 0 && qt < this.tabs.length) this.tab = qt;
     R.cam.x = 0; R.cam.y = 0;
     FX.clear();
     Music.play('hub');
     this.rects = []; this.tabRects = [];
   },
   say(s) { this.msg = s; this.msgT = 120; },
-  count() { return [BOSSES.length, WEAPON_ORDER.length, STAT_INFO.length, 1][this.tab]; },
+  count() { return [BOSSES.length, WEAPON_ORDER.length, RELIC_ORDER.length, STAT_INFO.length, TRIALS.length + 1, 1][this.tab]; },
   update() {
     this.t++;
     Input.menuMode = true;
@@ -44,7 +46,7 @@ const Hub = {
     }
     if (Input.pressed('back')) { Snd.no(); Scenes.go(Title); return; }
     if (Input.pressed('left') || Input.pressed('right')) {
-      this.tab = (this.tab + (Input.pressed('left') ? 3 : 1)) % 4; Snd.ui();
+      this.tab = (this.tab + (Input.pressed('left') ? 5 : 1)) % 6; Snd.ui();
     }
     const tc = Menu.clicked(this.tabRects);
     if (tc >= 0 && tc !== this.tab) { this.tab = tc; Snd.ui(); return; }
@@ -63,12 +65,35 @@ const Hub = {
       if (!weaponOwned(id)) { Snd.no(); this.say('아직 얻지 못한 무기예요.'); return; }
       S.weapon = id; Save.write(); Snd.ok(); this.say(WEAPONS[id].name + ' 장착!');
     } else if (this.tab === 2) {
+      // 유물: 가진 것은 장착/해제 (2칸), 안 가진 것은 잔불로 사기
+      const id = RELIC_ORDER[pick], r = RELICS[id];
+      S.relics = S.relics || []; S.equip = S.equip || [];
+      if (!S.relics.includes(id)) {
+        if (r.boss) { Snd.no(); this.say(bossById(r.boss).name + '을(를) 처음 쓰러뜨리면 얻어요.'); return; }
+        if (S.embers < r.price) { Snd.no(); this.say('잔불이 부족해요.'); return; }
+        S.embers -= r.price; S.relics.push(id); Save.write(); Snd.level(); this.say(r.name + ' 을(를) 샀어요!');
+        return;
+      }
+      if (S.equip.includes(id)) { S.equip = S.equip.filter(e => e !== id); Snd.ui(); this.say(r.name + ' 해제'); }
+      else { if (S.equip.length >= 2) S.equip.shift(); S.equip.push(id); Snd.ok(); this.say(r.name + ' 장착!'); }
+      Save.write();
+    } else if (this.tab === 3) {
       const st = STAT_INFO[pick], cost = levelCost(S.level);
       if (S.stats[st.k] >= 40) { Snd.no(); this.say('더 올릴 수 없어요.'); return; }
       if (S.embers < cost) { Snd.no(); this.say('잔불이 부족해요.'); return; }
       S.embers -= cost; S.level++; S.stats[st.k]++; Save.write();
       Snd.level(); FX.burst(130, 172 + CFG.H - 270, 20, '#ffe080', 3, '#ff6020');
       this.say(st.name + ' 상승! (레벨 ' + S.level + ')');
+    } else if (this.tab === 4) {
+      S.curses = S.curses || {};
+      if (pick < TRIALS.length) {
+        const tr = TRIALS[pick];
+        S.curses[tr.k] = !S.curses[tr.k]; Save.write();
+        Snd.ui(); this.say(tr.name + (S.curses[tr.k] ? ' 켜짐' : ' 꺼짐'));
+      } else {
+        if (!S.cleared) { Snd.no(); this.say('무너진 왕을 쓰러뜨리면 열려요.'); return; }
+        Snd.ok(); Scenes.go(Battle, { boss: RUSH[0], rush: { idx: 0, hp: 1e9, flasks: 99, time: 0 } });
+      }
     } else {
       Snd.ok(); Scenes.go(Battle, { boss: 'dummy' });
     }
@@ -116,7 +141,7 @@ const Hub = {
     const px = 236, py = 12, pw = W - px - 12, ph = H - 34;
     HUD.panel(u, px, py, pw, ph, 0.9);
     this.tabRects = [];
-    const tw = pw / 4;
+    const tw = pw / this.tabs.length;
     this.tabs.forEach((t, i) => {
       const on = i === this.tab, tx = px + i * tw;
       if (on) { u.fillStyle = '#2a1618'; u.fillRect(tx + 1, py + 1, tw - 2, 16); u.fillStyle = '#e8b060'; u.fillRect(tx + 6, py + 16, tw - 12, 1); }
@@ -128,7 +153,9 @@ const Hub = {
     this.rects = [];
     if (this.tab === 0) this.drawBosses(u, cx, cy, pw - 20);
     else if (this.tab === 1) this.drawWeapons(u, cx, cy, pw - 20);
-    else if (this.tab === 2) this.drawStats(u, cx, cy, pw - 20);
+    else if (this.tab === 2) this.drawRelics(u, cx, cy, pw - 20);
+    else if (this.tab === 3) this.drawStats(u, cx, cy, pw - 20);
+    else if (this.tab === 4) this.drawTrials(u, cx, cy, pw - 20);
     else this.drawTraining(u, cx, cy, pw - 20);
     Txt.draw(u, '← → 탭   ↑ ↓ 고르기   Enter 결정   Esc 제목으로', px + pw / 2, H - 16, { size: 10, color: '#6a5a5a', align: 'center' });
     if (this.msgT > 0) {
@@ -151,6 +178,8 @@ const Hub = {
       Txt.draw(u, mark, x, yy, { size: 12, color: done ? '#f0c060' : open ? '#c8a080' : '#4a4040' });
       Txt.draw(u, open ? b.name : '???', x + 14, yy, { size: 12, color: on ? '#ffe8c0' : open ? '#c8b8a8' : '#5a5050' });
       if (done && S.best[b.id]) Txt.draw(u, U.fmtTime(S.best[b.id]), x + w, yy + 1, { size: 10, color: '#8a7a6a', align: 'right' });
+      const rk = S.ranks && S.ranks[b.id];
+      if (rk) Txt.draw(u, rk, x + w - 40, yy, { size: 12, color: RANK_COL[rk], align: 'right', outline: '#0a0406' });
       this.rects.push({ x: x - 4, y: yy - 2, w: w + 8, h: 14 });
     });
     const b = BOSSES[sel], open = bossUnlocked(b);
@@ -209,8 +238,62 @@ const Hub = {
     if (S.weapon === id) Txt.draw(u, '장착 중', x, y + 120, { size: 10, color: '#f0c060' });
     else Txt.draw(u, 'Enter 장착', x, y + 120, { size: 10, color: '#a08a6a' });
   },
+  drawRelics(u, x, y, w) {
+    const S = Save.d, sel = this.sel[2], own = S.relics || [], eq = S.equip || [];
+    RELIC_ORDER.forEach((id, i) => {
+      const r = RELICS[id], yy = y + i * 14, on = i === sel, has = own.includes(id);
+      if (on) { u.globalAlpha = 0.6; u.fillStyle = '#3a1a1a'; u.fillRect(x - 4, yy - 2, 146, 13); u.globalAlpha = 1; }
+      drawRelic(u, x + 4, yy + 4, id, 0.8, !has);
+      Txt.draw(u, has || !r.boss ? r.name : '???', x + 14, yy, { size: 10, color: on ? '#ffe8c0' : has ? '#c8b8a8' : '#6a5a5a' });
+      if (eq.includes(id)) Txt.draw(u, 'E', x + 138, yy, { size: 10, color: '#f0c060', align: 'right' });
+      this.rects.push({ x: x - 4, y: yy - 2, w: 146, h: 13 });
+    });
+    const id = RELIC_ORDER[sel], r = RELICS[id], has = own.includes(id), dx = x + 156, dw = w - 156;
+    u.fillStyle = '#120c12'; u.fillRect(dx, y, dw, 40);
+    drawRelic(u, dx + dw / 2, y + 20, id, 2.4, !has);
+    Txt.draw(u, has || !r.boss ? r.name : '???', dx, y + 48, { size: 12, color: '#f0d8a0' });
+    Txt.wrap(u, has || !r.boss ? r.desc : '아직 알 수 없는 유물이에요.', dw, 10).forEach((l, i) => Txt.draw(u, l, dx, y + 64 + i * 12, { size: 10, color: '#c8b8a8' }));
+    let how;
+    if (has) how = eq.includes(id) ? 'Enter 해제' : 'Enter 장착 (2개까지)';
+    else if (r.boss) how = bossById(r.boss).name + '을(를) 처음 쓰러뜨리면 얻어요.';
+    else how = '값: 잔불 ' + r.price + '  ·  Enter 사기';
+    Txt.wrap(u, how, dw, 10).forEach((l, i) => Txt.draw(u, l, dx, y + 104 + i * 12, { size: 10, color: has ? '#f0c070' : '#a08a6a' }));
+    Txt.draw(u, '장착한 유물', x, y + 152, { size: 10, color: '#8a7a6a' });
+    for (let i = 0; i < 2; i++) {
+      const e = eq[i], bx = x + i * 150;
+      u.fillStyle = '#1a1218'; u.fillRect(bx, y + 166, 140, 20);
+      if (e) { drawRelic(u, bx + 10, y + 176, e, 0.9); Txt.draw(u, RELICS[e].name, bx + 22, y + 171, { size: 10, color: '#e8dcc8' }); }
+      else Txt.draw(u, '(비어 있음)', bx + 10, y + 171, { size: 10, color: '#5a4a4a' });
+    }
+  },
+  drawTrials(u, x, y, w) {
+    const S = Save.d, sel = this.sel[4], cs = S.curses || {};
+    Txt.draw(u, '시련을 켜면 보스가 더 어려워지고, 잔불 보상이 늘어요.', x, y, { size: 10, color: '#a89888' });
+    const items = TRIALS.map(tr => ({ label: tr.name, on: !!cs[tr.k], bonus: '+' + Math.round(tr.bonus * 100) + '%' }));
+    items.push({ label: '보스 러시', rush: true });
+    items.forEach((it, i) => {
+      const yy = y + 20 + i * 18, on = i === sel;
+      if (on) { u.globalAlpha = 0.6; u.fillStyle = '#3a1a1a'; u.fillRect(x - 4, yy - 3, w + 8, 16); u.globalAlpha = 1; }
+      if (it.rush) {
+        Txt.draw(u, (S.cleared ? '◆ ' : '· ') + it.label, x, yy, { size: 12, color: S.cleared ? (on ? '#ffe8c0' : '#f0c070') : '#5a5050' });
+        Txt.draw(u, S.cleared ? (S.rushBest ? '최고 ' + U.fmtTime(S.rushBest) : '도전 가능') : '잠김', x + w, yy + 1, { size: 10, color: '#8a7a6a', align: 'right' });
+      } else {
+        u.fillStyle = it.on ? '#c83a2a' : '#2a2026'; u.fillRect(x, yy + 2, 8, 8);
+        Txt.draw(u, it.label, x + 14, yy, { size: 12, color: on ? '#ffe8c0' : it.on ? '#ff9a7a' : '#c8b8a8' });
+        Txt.draw(u, it.bonus, x + w, yy + 1, { size: 10, color: it.on ? '#f0c070' : '#6a5a5a', align: 'right' });
+      }
+      this.rects.push({ x: x - 4, y: yy - 3, w: w + 8, h: 16 });
+    });
+    const dy = y + 20 + items.length * 18 + 8;
+    u.fillStyle = '#3a2e34'; u.fillRect(x, dy - 4, w, 1);
+    const desc = sel < TRIALS.length ? TRIALS[sel].desc : '다섯 보스와 쉬지 않고 차례로 싸워요. 체력과 물약은 다음 보스로 이어져요. 완주하면 잔불 8000!';
+    Txt.wrap(u, desc, w, 10).forEach((l, i) => Txt.draw(u, l, x, dy + i * 12, { size: 10, color: '#c8b8a8' }));
+    const mul = 1 + TRIALS.reduce((a, tr) => a + (cs[tr.k] ? tr.bonus : 0), 0);
+    Txt.draw(u, '지금 잔불 보상 ×' + mul.toFixed(1), x, dy + 44, { size: 12, color: mul > 1 ? '#f0c070' : '#8a7a6a' });
+    Txt.draw(u, '등급 S 는 보상 ×1.3, A 는 ×1.15 를 더 받아요.', x, dy + 62, { size: 10, color: '#7a6a6a' });
+  },
   drawStats(u, x, y, w) {
-    const S = Save.d, sel = this.sel[2], cost = levelCost(S.level);
+    const S = Save.d, sel = this.sel[3], cost = levelCost(S.level);
     Txt.draw(u, '다음 레벨에 필요한 잔불: ' + cost, x, y, { size: 10, color: S.embers >= cost ? '#f0d8a0' : '#8a6a5a' });
     STAT_INFO.forEach((st, i) => {
       const yy = y + 18 + i * 18, on = i === sel;

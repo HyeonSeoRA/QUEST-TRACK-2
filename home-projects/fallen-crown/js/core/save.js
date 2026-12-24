@@ -13,6 +13,7 @@ const Save = (() => {
     drop: null,           // { boss, x, amount } 쓰러진 자리에 남은 잔불
     settings: { shake: 1, volume: 0.8, music: 0.6 },
     cleared: false,
+    relics: [], equip: [], curses: {}, ranks: {}, rushBest: 0, rushClears: 0,
   });
   let data = load();
   function load() {

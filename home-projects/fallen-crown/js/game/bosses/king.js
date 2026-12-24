@@ -36,6 +36,7 @@ class King extends Boss {
     }[kind];
     this.faceP();
     this.act(S.sheet, 0, 1, wind, 999);
+    if (!opt.noWarn) { const wb = Object.assign({}, S.box); if (kind === 'thrust') wb.w += 50; this.warn(wb, wind + (opt.delay || 0) + 5, opt.parry === false ? 'danger' : 'parry'); }
     yield* this.track(wind);
     if (opt.delay) { this.act(S.sheet, 1, 1, opt.delay, 999); for (let i = 0; i < opt.delay; i++) { this.faceP(); yield; } }
     if (opt.glint !== false) this.glint(kind === 'thrust' ? 30 : -10, -60, opt.parry === false, opt.name || S.name);
@@ -62,8 +63,9 @@ class King extends Boss {
     this.faceP();
     this.act('attack2', 0, 1, 20, 999);
     const hold = U.randi(36, 64);
+    this.warn({ x: 0, y: -84, w: 76, h: 86 }, hold + 6, 'parry');
     for (let i = 0; i < hold; i++) { this.faceP(); this.vx = this.dirTo() * 0.3; if (i % 10 === 0) FX.add({ x: this.lxs(-6), y: this.y - 100, vy: -0.5, life: 14, col: this.phase >= 2 ? '#c080ff' : '#fff0c0', glow: true, ground: false }); yield; }
-    yield* this.swing('overhead', 1, { lunge: 4 });
+    yield* this.swing('overhead', 1, { lunge: 4, noWarn: true });
     R.shake(5); Snd.boom(0.8);
     const ix = this.lxs(60);
     FX.burst(ix, CFG.GROUND - 2, 16, this.phase >= 2 ? '#d0a0ff' : '#fff0c0', 3.5, this.phase >= 2 ? '#4a1a8a' : '#c8902a');
@@ -73,9 +75,11 @@ class King extends Boss {
   *lunge() {
     this.faceP();
     this.act('attack3', 0, 1, 20, 999);
+    const dl = U.randi(2, 10);
+    this.warn({ x: 6, y: -54, w: 175, h: 34 }, 20 + dl, 'parry');
     yield* this.track(20);
     this.glint(30, -50, false, '돌진');
-    yield* this.wait(U.randi(2, 10));
+    yield* this.wait(dl);
     this.act('attack3', 2, 3, 14, 10);
     Snd.whoosh();
     this.strike({ x: 6, y: -54, w: 90, h: 34 }, 12, { dmg: 125, kb: 5, parry: true });
@@ -86,8 +90,9 @@ class King extends Boss {
   *fireCrescent(high) {
     this.faceP();
     this.act('attack1', 0, 1, 14, 999);
+    { const yy = high ? CFG.GROUND - 58 : CFG.GROUND - 20; this.warnAt({ x: this.face > 0 ? this.x + 20 : this.x - 620, y: yy - 16, w: 600, h: 32 }, 18, 'danger'); }
     yield* this.track(14);
-    this.tag(high ? '높은 검기' : '낮은 검기', 'danger');
+    this.tag(high ? '높은 검기 — 구르기' : '낮은 검기 — 점프', 'danger');
     yield* this.wait(4);
     this.act('attack1', 2, 3, 10, 8);
     Snd.swing(1); Snd.magic();
@@ -145,6 +150,7 @@ class King extends Boss {
     yield* this.wait(16);
     this.vy = -9; this.onGround = false;
     this.vx = U.clamp((this.p.x - this.x) / (2 * 9 / CFG.GRAV), -7, 7);
+    { const air = 2 * 9 / CFG.GRAV, lx = this.x + this.vx * air + this.face * 28; this.warnCircle(() => ({ x: lx, y: CFG.GROUND - 10 }), 56, Math.round(air), 'danger'); }
     Snd.whoosh();
     this.act('jump', 0, 1, 10, 999);
     yield;

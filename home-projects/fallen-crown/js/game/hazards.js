@@ -21,6 +21,74 @@ function circleBox(cx, cy, r, b) {
   return (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) <= r * r;
 }
 
+// ───── 공격 범위 예고 그리기 (검은 서약 방식) ─────
+// 노랑 = 패링할 수 있는 공격, 빨강 = 피해야 하는 공격
+const WARN = { parry: '#ffd84a', danger: '#ff3a2a', ally: '#8ad0ff' };
+// 상자: 옅은 바탕 + 흐르는 빗금 + 모서리 표시 + 바닥에서 차오르는 막대
+function teleBox(c, g, x, y, w, h, col, prog, a, t, flash = 0, dir = 1) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  if (w < 2 || h < 2 || a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a * (0.1 + flash * 0.35);
+  c.fillStyle = col; c.fillRect(x, y, w, h);
+  c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.globalAlpha = a * 0.2;
+  const off = Math.floor(t * 0.6) % 12;
+  for (let i = -h - 12 + off; i < w + 12; i += 12) PX.line(c, x + i, y + h, x + i + h, y, col, 2);
+  c.restore();
+  c.save();
+  c.fillStyle = col;
+  c.globalAlpha = a * 0.5;
+  c.fillRect(x, y, w, 1); c.fillRect(x, y + h - 1, w, 1);
+  c.globalAlpha = a;
+  const L = Math.max(3, Math.min(10, w / 3, h / 3));
+  c.fillRect(x, y, L, 2); c.fillRect(x, y, 2, L);
+  c.fillRect(x + w - L, y, L, 2); c.fillRect(x + w - 2, y, 2, L);
+  c.fillRect(x, y + h - 2, L, 2); c.fillRect(x, y + h - L, 2, L);
+  c.fillRect(x + w - L, y + h - 2, L, 2); c.fillRect(x + w - 2, y + h - L, 2, L);
+  const pw = Math.round(w * U.clamp(prog, 0, 1)), bx = dir < 0 ? x + w - pw : x;
+  c.globalAlpha = a * 0.9;
+  c.fillRect(bx, y + h - 4, pw, 3);
+  c.restore();
+  g.save(); g.fillStyle = col;
+  g.globalAlpha = a * 0.55; g.fillRect(bx, y + h - 4, pw, 3);
+  if (flash > 0) { g.globalAlpha = flash * 0.35; g.fillRect(x, y, w, h); }
+  g.restore();
+}
+// 원: 옅은 바탕 + 빗금 + 바깥 고리 + 안에서 커지는 고리
+function teleCircle(c, g, x, y, r, col, prog, a, t, flash = 0) {
+  if (r < 3 || a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a * (0.1 + flash * 0.35);
+  PX.circle(c, x, y, r, col);
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip();
+  c.globalAlpha = a * 0.18;
+  const off = Math.floor(t * 0.6) % 12;
+  for (let i = -2 * r - 12 + off; i < 2 * r + 12; i += 12) PX.line(c, x - r + i, y + r, x - r + i + 2 * r, y - r, col, 2);
+  c.restore();
+  c.save();
+  c.globalAlpha = a * 0.9; PX.ring(c, x, y, r, col, 2);
+  c.globalAlpha = a * 0.7; PX.ring(c, x, y, Math.max(3, r * U.clamp(prog, 0, 1)), col, 2);
+  c.restore();
+  g.save(); g.globalAlpha = a * 0.5; PX.ring(g, x, y, Math.max(3, r * U.clamp(prog, 0, 1)), col, 2);
+  if (flash > 0) { g.globalAlpha = flash * 0.3; PX.circle(g, x, y, r, col); }
+  g.restore();
+}
+// 점선: 날아오거나 떨어질 길
+function teleLine(c, g, x0, y0, x1, y1, col, a, t) {
+  const d = Math.hypot(x1 - x0, y1 - y0);
+  if (d < 4 || a <= 0.01) return;
+  const n = Math.floor(d / 8), ux = (x1 - x0) / d, uy = (y1 - y0) / d, sh = Math.floor(t / 2) % 8;
+  c.save(); c.globalAlpha = a * 0.75;
+  for (let i = 0; i < n; i++) {
+    const s0 = i * 8 + sh;
+    if (s0 + 4 > d) break;
+    PX.line(c, x0 + ux * s0, y0 + uy * s0, x0 + ux * (s0 + 4), y0 + uy * (s0 + 4), col, 2);
+  }
+  c.restore();
+  g.save(); g.globalAlpha = a * 0.4; PX.circle(g, x1, y1, 3, col); g.restore();
+}
+
 class Hz {
   constructor(o) {
     this.t = 0; this.dead = false; this.owner = 'boss'; this.hitDone = false; this.hitSet = new Set();
@@ -190,12 +258,11 @@ class Pillar extends Hz {
   draw(c, g) {
     const d = this.delay, x = this.x, y = GND(), P = this.pal;
     if (this.t < d) {
-      // 예고: 땅이 빛나요
-      const k = this.t / d, ww = this.w * (0.5 + k * 0.5);
-      const on = (this.t >> 2) % 2 === 0 || k > 0.7;
-      if (on) { PX.rect(c, x - ww / 2, y - 1, ww, 2, P[1]); PX.rect(g, x - ww / 2, y - 1, ww, 2, P[1]); }
-      if (Math.random() < 0.5) FX.add({ x: x + U.rand(-ww / 2, ww / 2), y: y - 1, vy: -U.rand(0.4, 1.4), life: 14, col: P[2], col2: P[0], glow: true, ground: false });
-      if (this.kind === 'light' || this.kind === 'dark') { c.globalAlpha = 0.25 + k * 0.3; PX.rect(g, x - 1, 0, 2, y, P[1]); c.globalAlpha = 1; }
+      // 예고: 솟아오를 범위 전체를 보여 줘요
+      const k = this.t / d, mine = this.owner === 'player';
+      const top = (this.kind === 'light' || this.kind === 'dark') ? 0 : y - this.h;
+      teleBox(c, g, x - this.w / 2, top, this.w, y - top, mine ? WARN.ally : WARN.danger, k, Math.min(1, this.t / 6) * (mine ? 0.45 : 1), this.t);
+      if (Math.random() < 0.3) FX.add({ x: x + U.rand(-this.w / 2, this.w / 2), y: y - 1, vy: -U.rand(0.4, 1.4), life: 14, s: 2, col: P[2], col2: P[0], glow: true, ground: false });
       return;
     }
     const e = this.t - d, grow = Math.min(1, e / 4), shrink = e > this.dur - 10 ? Math.max(0, (this.dur - e) / 10) : 1;
@@ -257,12 +324,12 @@ class Faller extends Hz {
   }
   draw(c, g) {
     const x = this.x, y = this.y, s = this.size, P = this.pal;
-    // 땅의 표적 표시
-    const k = Math.min(1, this.t / this.delay);
-    const mw = s * 2 + (1 - k) * 10;
-    if ((this.t >> 2) % 2 === 0 || k >= 1) {
-      PX.rect(c, x - mw / 2, GND() - 1, mw, 1, P[1]);
-      PX.rect(g, x - mw / 2, GND() - 1, mw, 1, P[1]);
+    // 떨어질 자리와 길
+    const k = Math.min(1, this.t / this.delay), fa = Math.min(1, this.t / 6);
+    if (this.y < GND() - 30) {
+      const zw = s * 3.2 + 8;
+      teleBox(c, g, x - zw / 2, GND() - 16, zw, 16, WARN.danger, k, fa, this.t);
+      teleLine(c, g, x, Math.max(0, this.y), x, GND() - 16, WARN.danger, 0.45 * fa, this.t);
     }
     if (this.t < this.delay) return;
     switch (this.kind) {
@@ -367,12 +434,8 @@ class Blast extends Hz {
   draw(c, g) {
     const st = Math.max(1, this.delay), P = this.pal;
     if (this.t < st) {
-      const k = this.t / st;
-      if ((this.t >> 2) % 2 === 0 || k > 0.75) {
-        PX.ring(c, this.x, this.y, this.r, P[1], 1);
-        PX.ring(g, this.x, this.y, this.r * k, P[1], 1);
-      }
-      PX.circle(g, this.x, this.y, 2 + k * 4, P[2]);
+      teleCircle(c, g, this.x, this.y, this.r, this.owner === 'player' ? WARN.ally : WARN.danger, this.t / st, Math.min(1, this.t / 6), this.t);
+      PX.circle(g, this.x, this.y, 2 + (this.t / st) * 4, P[2]);
       return;
     }
     const e = (this.t - st) / 14;
@@ -406,9 +469,7 @@ class Bolt extends Hz {
   }
   draw(c, g) {
     if (this.t < this.delay) {
-      const on = (this.t >> 1) % 3 === 0;
-      if (on) { PX.rect(c, this.x - 6, GND() - 1, 12, 1, '#c0c8ff'); PX.rect(g, this.x - 6, GND() - 1, 12, 1, '#8a8aff'); }
-      if (this.t > this.delay - 14 && on) { g.globalAlpha = 0.5; PX.line(g, this.x, 0, this.x, GND(), '#6a6aff'); g.globalAlpha = 1; }
+      teleBox(c, g, this.x - this.w / 2 - 4, 0, this.w + 8, GND(), WARN.danger, this.t / this.delay, Math.min(1, this.t / 6) * 0.85, this.t);
       return;
     }
     const p = this.path;
@@ -416,5 +477,35 @@ class Bolt extends Hz {
       PX.line(c, p[i], p[i + 1], p[i + 2], p[i + 3], '#ffffff', 2);
       PX.line(g, p[i], p[i + 1], p[i + 2], p[i + 3], '#a0a8ff', 3);
     }
+  }
+}
+
+// 공격 범위 예고 — 그림만 그리고 아무도 때리지 않아요
+// box(상자) / circle(원) / line(점선). boss + rel 을 주면 보스를 따라 움직여요
+class Tele extends Hz {
+  constructor(o) {
+    super(Object.assign({ owner: 'none', shape: 'box', dur: 30, hold: 8, tk: 'danger', dir: 1, x: 0 }, o));
+    this.col = WARN[this.tk] || WARN.danger;
+  }
+  update(W) {
+    this.t++;
+    const b = this.boss;
+    if (b && (b.dead || b.stunT > 0)) { this.dead = true; return; }
+    if (this.t <= this.dur) {
+      if (b && this.rel) { this.box = b.worldBox(this.rel); this.dir = b.face; }
+      if (this.lineFn) this.line = this.lineFn();
+      if (this.centerFn) { const p = this.centerFn(); this.cx = p.x; this.cy = p.y; }
+    }
+    if (this.box) this.x = this.box.x + this.box.w / 2; else if (this.cx != null) this.x = this.cx;
+    if (this.t > this.dur + this.hold) this.dead = true;
+  }
+  draw(c, g) {
+    const fadeIn = Math.min(1, this.t / 6), prog = Math.min(1, this.t / this.dur);
+    const after = this.t - this.dur;
+    const flash = after > 0 ? Math.max(0, 1 - after / Math.max(4, this.hold)) : 0;
+    const a = fadeIn * (after > 0 ? Math.max(0.12, 1 - after / (this.hold + 1)) : 1);
+    if (this.shape === 'box' && this.box) teleBox(c, g, this.box.x, this.box.y, this.box.w, this.box.h, this.col, prog, a, this.t, flash, this.dir);
+    else if (this.shape === 'circle' && this.cx != null) teleCircle(c, g, this.cx, this.cy, this.r, this.col, prog, a, this.t, flash);
+    else if (this.shape === 'line' && this.line) teleLine(c, g, this.line[0], this.line[1], this.line[2], this.line[3], this.col, a, this.t);
   }
 }

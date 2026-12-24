@@ -39,3 +39,15 @@ const DUMMY_DEF = {
 const BOSS_CLASS = {};
 function bossById(id) { return id === 'dummy' ? DUMMY_DEF : BOSSES.find(b => b.id === id); }
 function bossUnlocked(b) { return b.need.every(n => Save.d.beaten[n]); }
+
+// 기준 시간(초, 등급 계산용), 2페이즈 이름, 처음 쓰러뜨리면 주는 유물
+const BOSS_EXTRA = {
+  warden: { par: 100, p2: '불꽃이 깃든 파수꾼', relic: 'mirror' },
+  witch: { par: 110, p2: '늪의 진노', relic: 'witch_eye' },
+  beast: { par: 120, p2: '사슬이 끊어졌다', relic: 'frost_fang' },
+  bell: { par: 120, p2: '폭풍이 울린다', relic: 'bell_shard' },
+  king: { par: 170, p2: '어둠에 삼켜진 왕', relic: 'crown_ash' },
+};
+BOSSES.forEach(b => Object.assign(b, BOSS_EXTRA[b.id]));
+const RUSH = ['warden', 'witch', 'beast', 'bell', 'king'];
+const RANK_COL = { S: '#ffd84a', A: '#f0a050', B: '#a8c8e8', C: '#a8a098', D: '#8a7070' };

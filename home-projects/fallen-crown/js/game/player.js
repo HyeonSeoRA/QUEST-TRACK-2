@@ -16,6 +16,20 @@ class Player {
     this.hp = this.maxHp; this.hpLag = this.hp; this.st = this.maxSt; this.stDelay = 0;
     this.maxFlasks = Save.d.flasks; this.flasks = this.maxFlasks;
     this.atkMul = 1 + (S.str - 10) * 0.035 * this.wpn.sS + (S.dex - 10) * 0.035 * this.wpn.sD;
+    // 유물 효과
+    this.rel = {};
+    for (const id of Save.d.equip || []) if (RELICS[id]) this.rel[id] = true;
+    const RL = this.rel;
+    if (RL.ember_heart) this.maxHp = Math.round(this.maxHp * 1.15);
+    if (RL.crown_ash) this.maxFlasks += 1;
+    if (RL.whetstone) this.atkMul *= 1.12;
+    this.rollMul = (this.wpn.rollMul || 1) * (RL.feather ? 0.65 : 1);
+    this.rollIF = ROLL_IF + (RL.feather ? 3 : 0);
+    this.parryBonus = RL.mirror ? 5 : 0;
+    this.spdMul = RL.iron_will ? 0.92 : 1;
+    this.hp = this.maxHp; this.hpLag = this.hp; this.flasks = this.maxFlasks;
+    // 완벽 회피, 반격 기회, 등급 계산용 기록
+    this.pdCool = 0; this.counterT = 0; this.hitsTaken = 0; this.flasksUsed = 0;
     this.x = 160; this.y = CFG.GROUND; this.vx = 0; this.vy = 0; this.face = 1; this.onGround = true;
     this.state = 'move'; this.t = 0; this.iframes = 0;
     this.move = null; this.moveT = 0; this.moveTag = ''; this.combo = 0; this.chargeLv = 0; this.hitIdx = 0;
@@ -48,11 +62,13 @@ class Player {
     if (this.flash > 0) this.flash -= 0.15;
     if (this.iframes > 0) this.iframes--;
     if (this.blockT > 0) this.blockT--;
+    if (this.pdCool > 0) this.pdCool--;
+    if (this.counterT > 0) { this.counterT--; if (this.counterT % 4 === 0) FX.add({ x: this.x + U.rand(-8, 8), y: this.y - U.rand(4, 40), vy: -0.8, life: 18, s: 2, col: '#c8e8ff', col2: '#4a6aff', glow: true, ground: false }); }
     if (this.state !== 'guard') this.guardOff++;
     // 기력 회복
     if (this.stDelay > 0) this.stDelay--;
     else if (!['roll', 'attack', 'charge'].includes(this.state)) {
-      const rate = this.state === 'guard' ? 0.4 : this.state === 'heal' ? 0.5 : 1.2;
+      const rate = (this.state === 'guard' ? 0.4 : this.state === 'heal' ? 0.5 : 1.2) * (this.rel.frost_fang ? 1.25 : 1);
       this.st = Math.min(this.maxSt, this.st + rate);
     }
     this.hpLag = this.hpLag > this.hp ? Math.max(this.hp, this.hpLag - 1.2) : this.hp;
@@ -119,7 +135,7 @@ class Player {
     let dir = 0;
     if (Input.down('left')) dir -= 1;
     if (Input.down('right')) dir += 1;
-    const spd = 2.15, acc = this.onGround ? 0.5 : 0.28;
+    const spd = 2.15 * this.spdMul, acc = this.onGround ? 0.5 : 0.28;
     if (dir) { this.vx = U.approach(this.vx, dir * spd, acc); this.face = dir; } else this.vx = U.approach(this.vx, 0, acc);
     this.coyote = this.onGround ? 6 : this.coyote - 1;
     if (Math.abs(this.vx) > 0.4 && this.onGround) { this.runT++; if (this.runT % 14 === 0) Snd.step(); } else this.runT = 0;
@@ -127,8 +143,8 @@ class Player {
   }
   startRoll(dir) {
     this.state = 'roll'; this.t = 0; this.face = dir;
-    this.st -= 22 * (this.wpn.rollMul || 1); this.stDelay = 36;
-    this.iframes = ROLL_IF;
+    this.st -= 22 * this.rollMul; this.stDelay = 36;
+    this.iframes = this.rollIF;
     Snd.roll(); FX.dust(this.x, CFG.GROUND, 4);
     return true;
   }
@@ -155,9 +171,11 @@ class Player {
     return true;
   }
   endMove(rec) { this.state = 'move'; this.t = 0; this.move = null; }
-  dmgOf(m) { return Math.round(this.wpn.atk * m.dmg * this.atkMul * (1 + this.chargeLv * 0.6) * U.rand(0.95, 1.05)); }
+  // 반격 기회(완벽 회피 뒤) 와 피의 약병 효과
+  dmgBuff() { return (this.counterT > 0 ? 1.3 : 1) * (this.rel.blood_vial && this.hp < this.maxHp * 0.3 ? 1.35 : 1); }
+  dmgOf(m) { return Math.round(this.wpn.atk * m.dmg * this.atkMul * this.dmgBuff() * (1 + this.chargeLv * 0.6) * U.rand(0.95, 1.05)); }
   hitInfo(m, mul = 1) {
-    return { dmg: Math.round(this.dmgOf(m) * mul), poise: m.poise * (1 + this.chargeLv * 0.5), heavy: m.heavy || 0, leech: this.wpn.leech || 0, fire: m.fire };
+    return { dmg: Math.round(this.dmgOf(m) * mul), poise: m.poise * (1 + this.chargeLv * 0.5), heavy: m.heavy || 0, leech: (this.wpn.leech || 0) + (this.rel.frost_fang ? 2 : 0), fire: m.fire };
   }
   st_attack() {
     const W = this.W, m = this.move;
@@ -299,7 +317,7 @@ class Player {
     if (this.t >= 24) { this.state = 'move'; this.t = 0; }
   }
   startHeal() {
-    this.state = 'heal'; this.t = 0; this.flasks--;
+    this.state = 'heal'; this.t = 0; this.flasks--; this.flasksUsed++;
     Snd.drink();
     return true;
   }
@@ -309,7 +327,7 @@ class Player {
     if (Input.down('right')) dir += 1;
     this.vx = U.approach(this.vx, dir * 0.45, 0.3);
     if (this.t === 22) {
-      this.healing = 20; this.healAmt = this.maxHp * 0.42;
+      this.healing = 20; this.healAmt = this.maxHp * (this.rel.crown_ash ? 0.5 : 0.42);
       Snd.heal();
       FX.embers(this.x, this.y - 14, 12, '#ffd080', '#ff8030', 8);
       FX.ring(this.x, this.y - 14, 4, 22, '#ffc060', 18, 1);
@@ -330,7 +348,7 @@ class Player {
     const tg = this.critT;
     this.vx = 0;
     if (this.t === 16 && tg) {
-      const dmg = Math.round(this.wpn.atk * this.atkMul * 5 * (this.wpn.critMul || 1));
+      const dmg = Math.round(this.wpn.atk * this.atkMul * this.dmgBuff() * 5 * (this.wpn.critMul || 1) * (this.rel.witch_eye ? 1.5 : 1));
       this.W.critHit(tg, dmg, this);
     }
     if (this.t >= 52) { this.state = 'move'; this.t = 0; this.critT = null; }
@@ -356,19 +374,24 @@ class Player {
   receive(info, src) {
     const W = this.W;
     if (this.dead) return false;
-    if (this.iframes > 0 || this.state === 'crit') return false;
+    if (this.iframes > 0 || this.state === 'crit') {
+      // 구르기 시작 직후에 피하면 "완벽 회피"
+      if (this.state === 'roll' && this.t <= 10 && this.pdCool <= 0 && !info.tick) { this.pdCool = 40; W.onPerfectDodge(this, src); }
+      return false;
+    }
     const fx = info.x != null ? info.x : src.x;
     const fromRight = fx > this.x;
     const facingSrc = fromRight ? this.face > 0 : this.face < 0;
     const kdir = fromRight ? -1 : 1;
     const g = this.wpn.guard;
-    const inParry = (this.state === 'guard' && this.parryOk && this.guardT <= g.parry) || (this.state === 'parry' && this.t <= g.parry);
+    const pw = g.parry + this.parryBonus;
+    const inParry = (this.state === 'guard' && this.parryOk && this.guardT <= pw) || (this.state === 'parry' && this.t <= pw);
     if (inParry && facingSrc && info.parry && !info.tick) {
       W.onParry(src, this);
       return true;
     }
     if (this.state === 'guard' && facingSrc && !info.unblockable && g.absorb > 0) {
-      this.hp -= info.dmg * (1 - g.absorb) * (W.dmgTaken == null ? 1 : W.dmgTaken);
+      this.hp -= info.dmg * (1 - g.absorb) * (W.dmgTaken == null ? 1 : W.dmgTaken) * (this.rel.iron_will ? 0.88 : 1);
       this.st -= info.dmg * 0.4 * (1 - g.stab) + 12; this.stDelay = 50;
       const hx = this.x + this.face * 6, hy = this.y - 16;
       FX.spark(hx, hy, fromRight ? 0 : Math.PI, 10, '#fff0c0');
@@ -384,8 +407,9 @@ class Player {
       if (this.hp <= 0) this.die();
       return true;
     }
-    const dmg = info.dmg * (W.dmgTaken == null ? 1 : W.dmgTaken);
+    const dmg = info.dmg * (W.dmgTaken == null ? 1 : W.dmgTaken) * (this.rel.iron_will ? 0.88 : 1);
     this.hp -= dmg; this.flash = 1;
+    if (!info.tick) this.hitsTaken++;
     Snd.hurt();
     FX.blood(this.x, this.y - 16, kdir, info.tick ? 2 : 10);
     if (info.type && KIND[info.type] && !info.tick) FX.burst(this.x, this.y - 14, 8, KIND[info.type][2], 2, KIND[info.type][0]);
@@ -568,11 +592,11 @@ class Player {
     let sy = 1, sx = 1;
     if (this.state === 'roll') { const k = Math.sin(Math.min(1, this.t / 16) * Math.PI); sy = 1 - k * 0.28; sx = 1 + k * 0.12; }
     if (this.state === 'charge') sx = 1 + Math.sin(this.t * 0.9) * 0.015 * this.chargeLv;
-    drawActor('knight', A, this.x, this.y, 1, this.face, { alpha, sx, sy, flash: this.flash });
+    drawActor('knight', A, this.x, this.y, 1, this.face, { alpha, sx, sy, flash: this.flash, glow: this.counterT > 0 ? 0.3 : 0 });
     if (this.state === 'dead' && this.t > 40 && this.t < 160 && this.t % 2 === 0) FX.embers(this.x, this.y - 10, 1, '#ffb050', '#5a1010', 12);
     // 방어: 앞쪽에 빛나는 방패 막
     if (this.state === 'guard' || this.state === 'parry') {
-      const par = (this.state === 'guard' && this.parryOk && this.guardT <= this.wpn.guard.parry) || (this.state === 'parry' && this.t <= this.wpn.guard.parry);
+      const par = (this.state === 'guard' && this.parryOk && this.guardT <= this.wpn.guard.parry + this.parryBonus) || (this.state === 'parry' && this.t <= this.wpn.guard.parry + this.parryBonus);
       const gx = this.x + this.face * 14, gy = this.y - 22;
       const col = par ? '#fff6c0' : this.wpn.guard.absorb > 0 ? '#a8c0ff' : '#c8c0d0';
       const a0 = this.face > 0 ? -1.1 : Math.PI - 1.1;
