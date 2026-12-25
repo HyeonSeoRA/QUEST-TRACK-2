@@ -22,11 +22,12 @@ SP.Post = class {
         uBeat: { value: 0 },
         uError: { value: 0 },
         uShut: { value: 0 },
+        uStreak: { value: 1 },
         uRes: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: `
-        uniform sampler2D tDiffuse; uniform float uTime, uAberr, uGlitch, uFlash, uDim, uDanger, uInvert, uMirror, uBlack, uBeat, uError, uShut; uniform vec3 uFlashCol; uniform vec2 uRes;
+        uniform sampler2D tDiffuse; uniform float uTime, uAberr, uGlitch, uFlash, uDim, uDanger, uInvert, uMirror, uBlack, uBeat, uError, uShut, uStreak; uniform vec3 uFlashCol; uniform vec2 uRes;
         varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){
@@ -57,6 +58,16 @@ SP.Post = class {
           col.r = texture2D(tDiffuse, uv + c * ab).r;
           col.g = texture2D(tDiffuse, uv).g;
           col.b = texture2D(tDiffuse, uv - c * ab).b;
+          // anamorphic lens streak: bright lights stretch into thin horizontal flares
+          if (uStreak > 0.0) {
+            vec3 sk = vec3(0.0);
+            for (int i = 1; i <= 8; i++) {
+              float o = float(i) * 0.014;
+              float w = 1.0 - float(i) / 9.0;
+              sk += (max(texture2D(tDiffuse, uv + vec2(o, 0.0)).rgb - 0.8, 0.0) + max(texture2D(tDiffuse, uv - vec2(o, 0.0)).rgb - 0.8, 0.0)) * w;
+            }
+            col += vec3(dot(sk, vec3(0.3, 0.5, 0.2))) * vec3(0.45, 0.65, 1.0) * 0.16 * uStreak;
+          }
           // 주사선 + 잡음
           col *= 0.94 + 0.06 * sin(uv.y * uRes.y * 1.6);
           col += (h(uv * uRes + uTime) - 0.5) * 0.025;

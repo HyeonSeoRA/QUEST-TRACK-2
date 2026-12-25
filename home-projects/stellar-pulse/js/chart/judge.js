@@ -1,7 +1,7 @@
 // 판정: 누른 시각과 노트 시각의 차이로 STELLAR / PERFECT / GREAT / GOOD / MISS 를 정해요.
 SP.Judge = class {
   constructor(chart, opts, cb) {
-    const cfg = SP.config;
+    const cfg = SP.config.judgeCfg(opts.world);
     this.cfg = cfg;
     this.cb = cb;
     this.opts = opts;

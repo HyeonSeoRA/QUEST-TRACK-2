@@ -4,6 +4,7 @@
   function boot() {
     SP.world.init($('#gl'));
     SP.world.setPalette(SP.SONGS[0].colors);
+    SP.world.setSky(SP.SONGS[0].sky);
 
     SP.input.on((type, code, ts, e) => {
       if (SP.play.active) return SP.play.onKey(type, code, ts);

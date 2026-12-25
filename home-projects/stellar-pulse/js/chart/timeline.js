@@ -1,8 +1,10 @@
 // 연출 타임라인: 속도 변화(소프란), 화면 기울기·휘어짐·뒤집기, 경고 문구
 // 모든 값은 '곡 시간 t(초)' 의 함수예요.
 SP.timeline = (() => {
-  function build(comp, diffIdx) {
-    const lv = diffIdx + 1; // 1 normal · 2 hard · 3 stellar
+  function build(comp, diffIdx, world) {
+    // 1 normal · 2 hard · 3 stellar. 제 1 세계선은 한 단계씩 순하게 (뒤집기·어둠 없음)
+    const soft = world === 1;
+    const lv = soft ? Math.max(1, diffIdx) : diffIdx + 1;
     const spb = comp.spb;
     const barT = (sec, bar) => sec.t0 + bar * 4 * spb;
     const speeds = [{ t: -100, mult: 1 }];
@@ -18,7 +20,7 @@ SP.timeline = (() => {
       (fx.speed || []).forEach(([bar, mult, min]) => {
         if (lv < (min || 1)) return;
         // NORMAL 은 속도 변화를 절반만
-        const m = lv === 1 ? 1 + (mult - 1) * 0.5 : mult;
+        const m = lv === 1 || soft ? 1 + (mult - 1) * 0.5 : mult;
         speeds.push({ t: barT(sec, bar), mult: m });
       });
       if (lv >= 3) (fx.flip || []).forEach(([bar, len]) => flips.push({ t0: barT(sec, bar), t1: barT(sec, bar + len) }));
@@ -35,7 +37,7 @@ SP.timeline = (() => {
       }
       secFx.push({
         t0: sec.t0, t1: sec.t1,
-        roll: (fx.roll || 0) * (lv === 1 ? 0.4 : lv === 2 ? 0.8 : 1),
+        roll: (fx.roll || 0) * (lv === 1 ? 0.4 : lv === 2 ? 0.8 : 1) * (soft ? 0.6 : 1),
         bend: (fx.bend || [0, 0]).map((v) => v * (lv === 1 ? 0.5 : lv === 2 ? 0.85 : 1)),
         spin: lv >= 2 && fx.spin ? fx.spin * 4 * spb : 0,
         dark: lv >= 3 && !!fx.dark,

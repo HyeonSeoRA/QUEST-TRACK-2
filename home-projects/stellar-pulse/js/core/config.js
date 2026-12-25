@@ -52,3 +52,31 @@ SP.config = {
   ],
 };
 SP.config.rankOf = (score) => SP.config.RANKS.find((r) => score >= r.min);
+
+// 세계선: 제 1 세계선(쉬움) / 제 2 세계선(원래 난이도). 곡 선택 화면에서 W 로 바꿔요.
+SP.config.WORLDS = {
+  1: { n: 1, name: '제 1 세계선', en: 'WORLD LINE 1', desc: '판정이 넉넉하고 노트가 적어요. 기믹도 순해요', color: '#6dffb0' },
+  2: { n: 2, name: '제 2 세계선', en: 'WORLD LINE 2', desc: '원래 난이도. 엄격한 판정과 모든 기믹', color: '#ff4fd8' },
+};
+// 세계선별 레벨 숫자 (제 1 세계선은 훨씬 낮게)
+SP.config.levelOf = (song, diffId, world) => (world === 1 ? Math.max(1, Math.round(song.levels[diffId] * 0.5)) : song.levels[diffId]);
+// 기록 칸 이름: 제 1 세계선 기록은 따로 저장
+SP.config.recKey = (diffId, world) => (world === 1 ? diffId + '@w1' : diffId);
+// 제 1 세계선 판정: 범위 1.7배, 게이지가 훨씬 너그러움
+SP.config.judgeCfg = (() => {
+  let easy = null;
+  return (world) => {
+    const C = SP.config;
+    if (world !== 1) return C;
+    if (!easy) {
+      const g = { stellar: 0.6, perfect: 0.5, great: 0.3, good: 0 };
+      easy = Object.assign({}, C, {
+        JUDGE: C.JUDGE.map((j) => Object.assign({}, j, { win: j.win * 1.7, gauge: g[j.id] })),
+        MISS: Object.assign({}, C.MISS, { gauge: -4.5 }),
+        MINE_GAUGE: -5,
+        HOLD_RELEASE_GRACE: 0.2,
+      });
+    }
+    return easy;
+  };
+})();

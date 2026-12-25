@@ -34,6 +34,7 @@ SP.select = (() => {
     built = true;
     $('#btnStart').onclick = start;
     $('#btnStory').onclick = replayStory;
+    $('#btnWorld').onclick = toggleWorld;
     $('#btnSettings').onclick = () => SP.settings.open();
     $('#spdDown').onclick = () => speed(-0.25);
     $('#spdUp').onclick = () => speed(0.25);
@@ -45,6 +46,7 @@ SP.select = (() => {
     songIdx = Math.min(last.song, SP.SONGS.length - 1);
     diffIdx = last.diff;
     SP.ui.show('select');
+    renderWorld();
     renderList();
     choose(songIdx, true);
     prefetchAll();
@@ -70,13 +72,14 @@ SP.select = (() => {
         list.appendChild(h);
       }
       const card = el('div', 'song-card' + (i === songIdx ? ' on' : '') + (locked ? ' locked' : ''));
-      const lamps = C.DIFFS.map((d) => lampBadge(SP.store.rec(s.id, d.id))).join('');
+      const W = SP.store.data.world;
+      const lamps = C.DIFFS.map((d) => lampBadge(SP.store.rec(s.id, C.recKey(d.id, W)))).join('');
       card.innerHTML = `
         <img src="${thumbs[i]}" alt="">
         <div class="sc-txt">
           <div class="sc-title">${locked ? '??????' : s.title}</div>
           <div class="sc-sub">${locked ? 'LOCKED' : s.kr + ' · ' + s.artist}</div>
-          <div class="sc-lv">${C.DIFFS.map((d) => `<span style="color:${d.color}">${s.levels[d.id]}</span>`).join('')}<em>${s.bpm} BPM</em></div>
+          <div class="sc-lv">${C.DIFFS.map((d) => `<span style="color:${d.color}">${C.levelOf(s, d.id, W)}</span>`).join('')}<em>${s.bpm} BPM</em></div>
         </div>
         <div class="sc-lamps">${lamps}</div>`;
       card.style.setProperty('--c', s.colors[0]);
@@ -101,6 +104,7 @@ SP.select = (() => {
       ? `<span class="lock-msg">🔒 ${lockText(s)}</span>`
       : `<span>CHAPTER ${s.chapter} · ${SP.CHAPTERS[s.chapter].name}</span><span>${s.bpm} BPM</span><span>${fmtTime(comp.duration - 2.5)}</span><span>${s.style === 'dnb' ? 'DRUM & BASS' : s.style === 'hard' ? 'HARDCORE' : 'TRANCE'}</span><p>${s.story}</p>`;
     SP.world.setPalette(s.colors);
+    SP.world.setSky(locked ? 'pulsar' : s.sky);
     document.documentElement.style.setProperty('--accent', s.colors[0]);
     document.documentElement.style.setProperty('--accent2', s.colors[1]);
     renderDiff();
@@ -118,7 +122,7 @@ SP.select = (() => {
     const tabs = $('#diffTabs');
     tabs.innerHTML = '';
     C.DIFFS.forEach((d, i) => {
-      const b = el('button', 'diff-tab' + (i === diffIdx ? ' on' : ''), `<b>${d.name}</b><span>${s.levels[d.id]}</span>`);
+      const b = el('button', 'diff-tab' + (i === diffIdx ? ' on' : ''), `<b>${d.name}</b><span>${C.levelOf(s, d.id, SP.store.data.world)}</span>`);
       b.style.setProperty('--dc', d.color);
       b.onclick = () => { diffIdx = i; renderDiff(); SP.audio.sfx('blip'); };
       tabs.appendChild(b);
@@ -134,7 +138,7 @@ SP.select = (() => {
         <div><b>${ch.mines}</b><span>MINES</span></div>
         <div><b>${ch.peak}</b><span>PEAK NPS</span></div>
         <div><b>${ch.timeline.gimmickCount}</b><span>GIMMICKS</span></div>`;
-      const rec = SP.store.rec(s.id, d.id);
+      const rec = SP.store.rec(s.id, C.recKey(d.id, SP.store.data.world));
       if (rec && rec.plays) {
         const rk = C.rankOf(rec.score);
         $('#sdBest').innerHTML = `<div class="best-rank" style="color:${rk.color}">${rec.score ? rk.r : '-'}</div>
@@ -173,6 +177,29 @@ SP.select = (() => {
     s.speed = Math.round(Math.min(10, Math.max(1, s.speed + dv)) * 100) / 100;
     SP.store.save();
     $('#spdVal').textContent = s.speed.toFixed(2);
+  }
+
+  // 세계선 바꾸기: 제 1 세계선(쉬움) ↔ 제 2 세계선(원래 난이도)
+  function renderWorld() {
+    const w = C.WORLDS[SP.store.data.world];
+    const b = $('#btnWorld');
+    b.innerHTML = `<i>◈</i>${w.name} <kbd>W</kbd>`;
+    b.title = w.desc;
+    b.style.setProperty('--wc', w.color);
+    b.classList.toggle('w1', w.n === 1);
+  }
+  function toggleWorld() {
+    const d = SP.store.data;
+    d.world = d.world === 1 ? 2 : 1;
+    SP.store.save();
+    SP.audio.sfx('confirm');
+    renderWorld();
+    renderList();
+    choose(songIdx, false);
+    renderDiff();
+    const w = C.WORLDS[d.world];
+    setStatus('◈ ' + w.name + ' — ' + w.desc);
+    SP.world.post.glitch(0.8);
   }
 
   function setStatus(t) { $('#sdStatus').textContent = t || ''; }
@@ -231,6 +258,7 @@ SP.select = (() => {
     else if (code === 'BracketRight') speed(0.25);
     else if (code === 'KeyS') SP.settings.open();
     else if (code === 'KeyT') replayStory();
+    else if (code === 'KeyW') toggleWorld();
     else if (code === 'Escape') { SP.audio.stopPreview(); SP.ui.show('title'); }
     else {
       const m = C.MODS.find((x) => 'Digit' + x.key === code);

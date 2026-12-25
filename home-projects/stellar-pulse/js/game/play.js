@@ -10,10 +10,12 @@ SP.play = (() => {
     if (!compCache.has(song.id)) compCache.set(song.id, SP.composer.compose(song));
     return compCache.get(song.id);
   }
-  function chartOf(song, diffIdx) {
-    const key = song.id + '#' + diffIdx;
+  // world: 세계선 (안 주면 지금 고른 세계선)
+  function chartOf(song, diffIdx, world) {
+    world = world || SP.store.data.world;
+    const key = song.id + '#' + diffIdx + '@' + world;
     if (!chartCache.has(key)) {
-      const ch = SP.chart.generate(composed(song), diffIdx);
+      const ch = SP.chart.generate(composed(song), diffIdx, world);
       ch.notes.forEach((n) => { n.pos = ch.timeline.posAt(n.t); if (n.type === 'hold') n.endPos = ch.timeline.posAt(n.end); });
       chartCache.set(key, ch);
     }
@@ -35,12 +37,13 @@ SP.play = (() => {
     SP.ui.loading(true, 'SYNTHESIZING ' + song.title.toUpperCase());
     const buffer = await prepare(song, (p) => SP.ui.loading(true, 'SYNTHESIZING ' + song.title.toUpperCase() + '  ' + Math.round(p * 100) + '%'));
     SP.ui.loading(false);
-    const chart = chartOf(song, diffIdx);
+    const world = SP.store.data.world;
+    const chart = chartOf(song, diffIdx, world);
     const mods = Object.assign({}, SP.store.data.mods);
     const st = SP.store.settings;
     const comp = composed(song);
     S = {
-      song, songIdx, diffIdx, chart, comp, buffer, mods,
+      song, songIdx, diffIdx, chart, comp, buffer, mods, world,
       state: 'playing',
       held: [false, false, false, false],
       novaHeld: false,
@@ -53,12 +56,13 @@ SP.play = (() => {
       auto: /[?&]auto/.test(location.search),
     };
     if (S.auto) console.log('CHART', song.id, C.DIFFS[diffIdx].id, JSON.stringify({ notes: chart.count, holds: chart.holds, mines: chart.mines, peak: chart.peak, units: chart.units }));
-    S.judge = new SP.Judge(chart, { diff: diffIdx, mirror: mods.mirror, death: mods.death, perfectOnly: mods.perfectOnly, nofail: mods.nofail }, {
+    S.judge = new SP.Judge(chart, { world, diff: diffIdx, mirror: mods.mirror, death: mods.death, perfectOnly: mods.perfectOnly, nofail: mods.nofail }, {
       judge: onJudge,
       mine: (m) => { SP.world.mine(m.lane); SP.audio.sfx('mine'); SP.hud.mine(); },
     });
     SP.world.reset();
     SP.world.setPalette(song.colors);
+    SP.world.setSky(song.sky);
     // 가림막(SUDDEN / 레인 커버), HIDDEN
     SP.U.uSudden.value = mods.sudden ? 48 : st.laneCover > 0 ? C.VIEW_DIST * (1 - st.laneCover / 100) : 999;
     SP.U.uHidden.value = 0;
@@ -144,12 +148,12 @@ SP.play = (() => {
   function finish(failed) {
     const J = S.judge;
     const res = {
-      song: S.song, songIdx: S.songIdx, diffIdx: S.diffIdx, mods: S.mods,
+      song: S.song, songIdx: S.songIdx, diffIdx: S.diffIdx, mods: S.mods, world: S.world,
       score: failed ? J.score : J.score, acc: J.acc, counts: J.counts, maxCombo: J.maxCombo,
       fast: J.fast, slow: J.slow, deltas: J.deltas, failed, lamp: J.lamp(), nofail: !!S.mods.nofail,
       total: S.chart.units,
     };
-    const diffId = C.DIFFS[S.diffIdx].id;
+    const diffId = C.recKey(C.DIFFS[S.diffIdx].id, S.world);
     const sub = SP.store.submit(S.song.id, diffId, { score: failed ? 0 : res.score, acc: res.acc, lamp: res.lamp, maxCombo: res.maxCombo, nofail: res.nofail });
     res.isNew = sub.isNew; res.prev = sub.prev;
     if (/[?&]auto/.test(location.search)) console.log('RESULT', JSON.stringify({ score: res.score, acc: res.acc, counts: res.counts, maxCombo: res.maxCombo, failed }));

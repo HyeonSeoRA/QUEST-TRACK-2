@@ -29,6 +29,7 @@ SP.world = (() => {
     camera.updateProjectionMatrix();
     post.setSize(W, H, pr);
   }
+  function setSky(kind) { space.setSky(kind); }
   function setPalette(colors) {
     SP.U.uColA.value.set(colors[0]);
     SP.U.uColB.value.set(colors[1]);
@@ -86,6 +87,7 @@ SP.world = (() => {
     parts.update(dt, camera);
     post.final.uniforms.uDim.value = s.dim || 0;
     post.final.uniforms.uDanger.value = d(post.final.uniforms.uDanger.value, s.danger || 0, 4, dt);
+    post.final.uniforms.uStreak.value = SP.store.settings.bloom && SP.store.settings.quality === 'high' ? 1 : 0;
     post.render(dt, SP.store.settings.bloom);
   }
 
@@ -150,7 +152,7 @@ SP.world = (() => {
   function reset() { notes.reset(); v.spin = 0; v.flip = 0; SP.U.uWave.value = 0; }
 
   return {
-    init, resize, frame, setPalette, hit, holdSpark, miss, mine, fail, reset,
+    init, resize, frame, setPalette, setSky, hit, holdSpark, miss, mine, fail, reset,
     get notes() { return notes; }, get post() { return post; }, get camera() { return camera; },
   };
 })();

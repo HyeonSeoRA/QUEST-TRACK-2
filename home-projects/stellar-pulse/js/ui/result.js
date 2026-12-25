@@ -16,7 +16,7 @@ SP.result = (() => {
     rank.textContent = r.failed ? 'F' : rk.r;
     rank.style.color = r.failed ? '#ff3d6e' : rk.color;
     rank.classList.remove('in'); void rank.offsetWidth; rank.classList.add('in');
-    $('#resSong').innerHTML = `<b>${r.song.title}</b><span style="color:${d.color}">${d.name} ${r.song.levels[d.id]}</span>` +
+    $('#resSong').innerHTML = `<b>${r.song.title}</b><span style="color:${d.color}">${d.name} ${C.levelOf(r.song, d.id, r.world)}</span><i class="res-world" style="color:${C.WORLDS[r.world].color}">${C.WORLDS[r.world].name}</i>` +
       (Object.keys(r.mods).filter((k) => r.mods[k]).length ? `<em>${Object.keys(r.mods).filter((k) => r.mods[k]).map((k) => (C.MODS.find((m) => m.id === k) || {}).name).join(' · ')}</em>` : '');
     // 점수 올라가는 연출
     const sc = $('#resScore');

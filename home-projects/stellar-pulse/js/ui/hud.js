@@ -17,7 +17,7 @@ SP.hud = (() => {
     const e = E();
     const d = SP.config.DIFFS[S.diffIdx];
     e.title.textContent = S.song.title;
-    e.diff.textContent = d.name + ' ' + S.song.levels[d.id];
+    e.diff.textContent = SP.config.WORLDS[S.world].name + ' · ' + d.name + ' ' + SP.config.levelOf(S.song, d.id, S.world);
     e.diff.style.color = d.color;
     e.judge.textContent = ''; e.fs.textContent = '';
     e.combo.classList.remove('show');

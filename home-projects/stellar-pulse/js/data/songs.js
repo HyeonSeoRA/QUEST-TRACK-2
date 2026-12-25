@@ -9,6 +9,7 @@
 //   mirror: [[마디, 길이]] 프레이즈 시작에 화면이 좌우 거울 + 소리도 왼쪽·오른쪽이 바뀜 (HARD 부터, 키는 그대로)
 //   blackout: [[마디, 길이]] 브레이크의 정전 — 소리가 먹먹해지고 박자마다 화면이 잠깐 켜짐 (HARD 부터)
 //   wave  : 세기  브레이크에서 노트가 박자에 맞춰 출렁이고 소리도 좌우로 흔들림 (HARD 부터)
+// sky: 하늘 한가운데 천체 (planet 해왕성 같은 얼음 행성 · sun 태양 · galaxy 나선 은하 · pulsar 펄서 · blackhole 블랙홀)
 // 이야기 순서: 1장 태양계 → 2장 은하계 → 3장 ?의 우주
 SP.CHAPTERS = [
   null,
@@ -18,7 +19,7 @@ SP.CHAPTERS = [
 ];
 SP.SONGS = [
   {
-    id: 'signal-lost', title: 'Signal Lost', kr: '끊어진 신호', artist: 'SYNTH//CORE',
+    id: 'signal-lost', sky: 'planet', title: 'Signal Lost', kr: '끊어진 신호', artist: 'SYNTH//CORE',
     bpm: 128, root: 57, scale: 'minor', style: 'four', seventh: false, leadDensity: 0.62,
     colors: ['#2ef2ff', '#6a5bff', '#0a1640'], levels: { normal: 4, hard: 9, stellar: 12 },
     chapter: 1, preview: 44, story: '태양계 끝, 해왕성 너머 중계소에서 마지막 신호가 흘러나온다.',
@@ -35,7 +36,7 @@ SP.SONGS = [
     ],
   },
   {
-    id: 'solar-flare', title: 'Solar Flare', kr: '태양 폭풍', artist: 'HELIOS//ARRAY',
+    id: 'solar-flare', sky: 'sun', title: 'Solar Flare', kr: '태양 폭풍', artist: 'HELIOS//ARRAY',
     bpm: 138, root: 52, scale: 'dorian', style: 'four', seventh: true, leadDensity: 0.68,
     colors: ['#ffc34d', '#ff5a2a', '#2a0c02'], levels: { normal: 5, hard: 10, stellar: 13 },
     chapter: 1, preview: 40, story: '태양에서 거대한 폭풍이 솟구쳐 신호를 집어삼킨다. 화면이 지글거려도 박자만은 놓치지 마라.',
@@ -52,7 +53,7 @@ SP.SONGS = [
     ],
   },
   {
-    id: 'nebula-drive', title: 'Nebula Drive', kr: '성운 질주', artist: 'ASTRAL//GRID',
+    id: 'nebula-drive', sky: 'galaxy', title: 'Nebula Drive', kr: '성운 질주', artist: 'ASTRAL//GRID',
     bpm: 148, root: 54, scale: 'minor', style: 'four', seventh: true, leadDensity: 0.74,
     colors: ['#ff4fd8', '#7a5cff', '#1d0a3a'], levels: { normal: 6, hard: 11, stellar: 14 },
     chapter: 2, preview: 52, story: '태양계를 벗어나자 분홍빛 성운이 빛의 고속도로를 열어 준다.',
@@ -68,7 +69,7 @@ SP.SONGS = [
     ],
   },
   {
-    id: 'pulsar-cascade', title: 'Pulsar Cascade', kr: '펄서 폭포', artist: 'NULL//VECTOR',
+    id: 'pulsar-cascade', sky: 'pulsar', title: 'Pulsar Cascade', kr: '펄서 폭포', artist: 'NULL//VECTOR',
     bpm: 174, root: 50, scale: 'harmonic', style: 'dnb', seventh: false, leadDensity: 0.7,
     colors: ['#7dff6a', '#22d1ff', '#03211e'], levels: { normal: 8, hard: 13, stellar: 16 },
     chapter: 2, preview: 44, story: '초당 수백 번 도는 죽은 별의 빛줄기를 타고 은하 중심으로 떨어진다.',
@@ -84,7 +85,7 @@ SP.SONGS = [
     ],
   },
   {
-    id: 'event-horizon', title: 'Event Horizon', kr: '사건의 지평선', artist: 'Σ//SINGULARITY',
+    id: 'event-horizon', sky: 'blackhole', title: 'Event Horizon', kr: '사건의 지평선', artist: 'Σ//SINGULARITY',
     bpm: 192, root: 48, scale: 'phrygian', style: 'hard', seventh: false, leadDensity: 0.78,
     colors: ['#ff3d3d', '#ffb13d', '#250505'], levels: { normal: 10, hard: 15, stellar: 18 },
     chapter: 3, preview: 40, story: '빛조차 돌아오지 못하는 검은 지평선. 그 너머에서 누군가 박자를 되받아 치고 있다.',

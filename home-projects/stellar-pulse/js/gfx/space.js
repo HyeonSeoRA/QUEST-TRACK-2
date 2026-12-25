@@ -11,6 +11,7 @@ SP.Space = class {
     this._stars();
     this._streaks();
     this._pulsar();
+    this.cel = new SP.Celestial(this.group);
     this._shapes();
     this._floor();
   }
@@ -249,6 +250,7 @@ SP.Space = class {
     this.rings[1].rotation.z -= dt * 0.08;
     const sc = 1 + SP.U.uPulse.value * 0.04;
     this.pulsar.scale.setScalar(sc);
+    this.cel.update(dt, t);
     for (const m of this.shapes) {
       const u = m.userData;
       let z = ((u.z + s.travel * (0.9 + u.k)) % 260) - 250;
@@ -257,6 +259,12 @@ SP.Space = class {
       m.scale.setScalar(u.s * (1 + SP.U.uPulse.value * 0.25));
       m.material.opacity = 0.65 * Math.min(1, (z + 250) / 60) * Math.min(1, (6 - z) / 10);
     }
+  }
+  // 하늘 한가운데 천체 바꾸기 (pulsar 면 원래 펄서)
+  setSky(kind) {
+    const k = kind && kind !== 'pulsar' ? kind : null;
+    this.pulsar.visible = !k;
+    this.cel.set(k);
   }
   setPalette() {
     this.shapes.forEach((m, i) => m.material.color.copy(i % 2 ? SP.U.uColA.value : SP.U.uColB.value));

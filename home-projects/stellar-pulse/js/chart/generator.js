@@ -25,10 +25,24 @@ SP.chart = (() => {
     };
   }
 
-  function generate(comp, diffIdx) {
+  function generate(comp, diffIdx, world) {
     const order = SP.SONGS.indexOf(comp.song);
     const tier = SP.SONGS.length > 1 && order >= 0 ? order / (SP.SONGS.length - 1) : 0.5;
     const C = makeCfg(diffIdx, tier);
+    // 제 1 세계선: 노트 간격을 넓히고, 동시치기·연타·지뢰를 크게 줄여요
+    if (world === 1) {
+      C.leadGrid = Math.max(C.leadGrid, 2);
+      C.roll = Math.max(C.roll * 2, 2);
+      C.hat = 0;
+      C.maxChord = 2;
+      C.chordProb *= 0.3;
+      C.triple = 0;
+      C.jackGap = Math.max(C.jackGap * 1.6, 0.24);
+      C.rowGapSteps = Math.max(C.rowGapSteps * 2, 1);
+      C.rowGapSec = Math.max(C.rowGapSec * 1.9, 0.2);
+      C.mine *= 0.2;
+      C.holdMin = Math.max(C.holdMin, 1);
+    }
     const spb = comp.spb;
     const r = SP.util.rng(comp.song.id + '#' + diffIdx);
     const rows = new Map();
@@ -158,7 +172,7 @@ SP.chart = (() => {
     }
 
     // 음악이 셧다운되는 1박(화면이 뒤집힐 때)에는 노트를 비워요. 걸치는 롱노트는 그 전에 끝나게 잘라요.
-    const timeline = SP.timeline.build(comp, diffIdx);
+    const timeline = SP.timeline.build(comp, diffIdx, world);
     for (const q of timeline.quiet) {
       for (let i = notes.length - 1; i >= 0; i--) {
         const n = notes[i];

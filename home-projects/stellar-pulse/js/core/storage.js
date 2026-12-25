@@ -11,6 +11,7 @@ SP.store = (() => {
     records: {},
     last: { song: 0, diff: 1 },
     seen: {},   // 본 이야기
+    world: 2,   // 세계선 (1 쉬움 · 2 원래 난이도)
   });
   let data = defaults();
   try {

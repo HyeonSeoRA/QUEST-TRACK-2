@@ -265,3 +265,10 @@ kbd { font-family: var(--font-n); font-size: 0.72em; padding: 1px 6px; border: 1
 .chapter-head em { font-style: normal; font-family: var(--font-d); font-size: 10px; letter-spacing: 0.2em; color: var(--dim); margin-left: auto; }
 .chapter-head.locked { opacity: 0.5; }
 .sel-head-right { display: flex; gap: 8px; }
+
+/* 세계선 버튼 */
+.world-btn { --wc: #ff4fd8; color: var(--wc); border-color: color-mix(in srgb, var(--wc) 60%, transparent); text-shadow: 0 0 10px color-mix(in srgb, var(--wc) 70%, transparent); }
+.world-btn i { font-style: normal; margin-right: 6px; display: inline-block; animation: wspin 4s linear infinite; }
+.world-btn.w1 { background: color-mix(in srgb, var(--wc) 10%, transparent); }
+@keyframes wspin { to { transform: rotate(360deg); } }
+.res-world { display: block; font-style: normal; font-family: var(--font-n); font-size: 14px; letter-spacing: 0.1em; margin-top: 4px; }

@@ -79,6 +79,7 @@ SP.story = (() => {
     const ch = SP.CHAPTERS[n];
     if (ch) {
       SP.world.setPalette(ch.colors);
+      SP.world.setSky(['', 'sun', 'galaxy', 'blackhole'][n]);
       document.documentElement.style.setProperty('--accent', ch.colors[0]);
       document.documentElement.style.setProperty('--accent2', ch.colors[1]);
     }
