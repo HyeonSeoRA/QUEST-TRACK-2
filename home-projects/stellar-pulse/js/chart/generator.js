@@ -42,6 +42,12 @@ SP.chart = (() => {
       C.rowGapSec = Math.max(C.rowGapSec * 1.9, 0.2);
       C.mine *= 0.2;
       C.holdMin = Math.max(C.holdMin, 1);
+    } else {
+      // 제 2 세계선도 아주 조금 순하게: 간격 살짝 넓게, 동시치기·3개 동시·지뢰 조금 덜
+      C.rowGapSec *= 1.1;
+      C.chordProb *= 0.88;
+      C.triple *= 0.8;
+      C.mine *= 0.8;
     }
     const spb = comp.spb;
     const r = SP.util.rng(comp.song.id + '#' + diffIdx);

@@ -8,13 +8,13 @@ SP.config = {
 
   // 판정 범위(초). 일찍(−)·늦게(+) 똑같이 ±win 안이면 그 판정. 아주 엄격해요.
   JUDGE: [
-    { id: 'stellar', name: 'STELLAR', win: 0.020, score: 1.00, gauge: +0.5, color: '#7ff9ff' },
-    { id: 'perfect', name: 'PERFECT', win: 0.042, score: 0.90, gauge: +0.35, color: '#ffe27a' },
-    { id: 'great',   name: 'GREAT',   win: 0.072, score: 0.60, gauge: 0, color: '#6dff9e' },
-    { id: 'good',    name: 'GOOD',    win: 0.105, score: 0.25, gauge: -2.5, color: '#c58cff' },
+    { id: 'stellar', name: 'STELLAR', win: 0.022, score: 1.00, gauge: +0.5, color: '#7ff9ff' },
+    { id: 'perfect', name: 'PERFECT', win: 0.045, score: 0.90, gauge: +0.4, color: '#ffe27a' },
+    { id: 'great',   name: 'GREAT',   win: 0.076, score: 0.60, gauge: +0.1, color: '#6dff9e' },
+    { id: 'good',    name: 'GOOD',    win: 0.110, score: 0.25, gauge: -2, color: '#c58cff' },
   ],
-  MISS: { id: 'miss', name: 'MISS', score: 0, gauge: -9, color: '#ff3d6e' },
-  MINE_GAUGE: -11,
+  MISS: { id: 'miss', name: 'MISS', score: 0, gauge: -8, color: '#ff3d6e' },
+  MINE_GAUGE: -10,
   HOLD_RELEASE_GRACE: 0.09,// 롱노트 끝 직전 이만큼은 일찍 떼도 괜찮아요
 
   DIFFS: [

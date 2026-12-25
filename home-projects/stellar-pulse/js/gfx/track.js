@@ -162,6 +162,17 @@ SP.Track = class {
     this.group.add(this.gates);
   }
 
+  // 스킨: 줄 색 바꾸기
+  setLaneColors(cols) {
+    this.U.uL0.value.set(cols[0]);
+    this.U.uL1.value.set(cols[1]);
+    this.receptors.forEach((g, l) => {
+      const c = new THREE.Color(cols[l]);
+      g.userData.col = c;
+      g.userData.ring.material.color.copy(c).multiplyScalar(1.6);
+      g.userData.fill.material.color.copy(c);
+    });
+  }
   setPalette(a, b) {
     const ca = new THREE.Color(a), cb = new THREE.Color(b), c = new THREE.Color();
     for (let i = 0; i < this.specN * 2; i++) {

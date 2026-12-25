@@ -5,12 +5,14 @@
     SP.world.init($('#gl'));
     SP.world.setPalette(SP.SONGS[0].colors);
     SP.world.setSky(SP.SONGS[0].sky);
+    SP.progress.applySkin();
 
     SP.input.on((type, code, ts, e) => {
       if (SP.play.active) return SP.play.onKey(type, code, ts);
       if (SP.story.onKey(type, code)) return true;
       if (SP.calibrate.onKey(type, code, ts)) return true;
       if (SP.settings.onKey(type, code)) return true;
+      if (SP.profile.onKey(type, code)) return true;
       if (SP.ui.current === 'title' && type === 'down') { enter(); return true; }
       if (SP.select.onKey(type, code)) return true;
       if (SP.result.onKey(type, code)) return true;

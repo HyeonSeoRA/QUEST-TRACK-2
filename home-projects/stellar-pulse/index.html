@@ -44,6 +44,7 @@
     <div class="sel-logo">STELLAR<span>PULSE</span></div>
     <div class="sel-head-right">
       <button class="btn ghost world-btn" id="btnWorld"></button>
+      <button class="btn ghost pf-btn" id="btnProfile"></button>
       <button class="btn ghost" id="btnStory">📖 이야기 <kbd>T</kbd></button>
       <button class="btn ghost" id="btnSettings">⚙ 설정 <kbd>S</kbd></button>
     </div>
@@ -68,7 +69,7 @@
       </div>
     </div>
   </div>
-  <footer class="sel-foot">↑↓ 곡 &nbsp; ←→ 난이도 &nbsp; Enter 시작 &nbsp; 1~6 모드 &nbsp; [ ] 속도 &nbsp; S 설정 &nbsp; T 이야기 &nbsp; W 세계선</footer>
+  <footer class="sel-foot">↑↓ 곡 &nbsp; ←→ 난이도 &nbsp; Enter 시작 &nbsp; 1~6 모드 &nbsp; [ ] 속도 &nbsp; S 설정 &nbsp; T 이야기 &nbsp; W 세계선 &nbsp; P 프로필</footer>
 </section>
 
 <!-- ========== 설정 ========== -->
@@ -80,6 +81,19 @@
       <button class="btn" id="btnCalib">◎ 싱크 맞추기 (자동 측정)</button>
       <button class="btn primary" id="btnSetClose">닫기 <kbd>Esc</kbd></button>
     </div>
+  </div>
+</section>
+
+<!-- ========== 프로필 (레벨·업적·스킨·통계) ========== -->
+<section id="scr-profile" class="screen modal hidden">
+  <div class="panel profile">
+    <h2>RUNNER PROFILE <small>프로필</small></h2>
+    <div id="pfHead"></div>
+    <div class="pf-tabs" id="pfTabs">
+      <button data-tab="ach">🏆 업적</button><button data-tab="skin">🎨 스킨</button><button data-tab="stat">📊 통계</button>
+    </div>
+    <div id="pfBody"></div>
+    <div class="panel-actions"><button class="btn primary" id="btnPfClose">닫기 <kbd>Esc</kbd></button></div>
   </div>
 </section>
 
@@ -137,6 +151,7 @@
     <div class="res-right">
       <div class="res-score" id="resScore"></div>
       <div class="res-new" id="resNew"></div>
+      <div class="res-prog" id="resProg"></div>
       <div class="res-table" id="resTable"></div>
       <canvas id="resHist" width="520" height="120"></canvas>
       <div class="res-actions">
@@ -194,6 +209,7 @@
 <script src="js/gfx/jacket.js"></script>
 <script src="js/gfx/world.js"></script>
 <!-- game / ui -->
+<script src="js/game/progress.js"></script>
 <script src="js/game/play.js"></script>
 <script src="js/ui/screens.js"></script>
 <script src="js/ui/hud.js"></script>
@@ -202,6 +218,7 @@
 <script src="js/ui/calibrate.js"></script>
 <script src="js/ui/result.js"></script>
 <script src="js/ui/story.js"></script>
+<script src="js/ui/profile.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

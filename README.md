@@ -8,7 +8,7 @@ Claude Code 와 함께 웹 게임을 만들어 보는 코딩 작업실이에요.
 
 | 게임 | 설명 | 플레이 | 받기 |
 |---|---|---|---|
-| 🌠 스텔라 펄스 | 별빛 신호를 따라 태양계→은하계→?의 우주로 달리는 Three.js 3D 하드코어 리듬 게임 (이야기 3장, 4줄+NOVA, 곡 5개·난이도 3개, 엄격한 ±ms 판정, 롱노트·지뢰, 트랙이 휘고 빨라지고 뒤집히는 연출, 화면 오류·색 반전·거울·정전·물결 기믹, 쉬움·원래 난이도 세계선 2개, 곡마다 다른 천체(행성·태양·은하·블랙홀), 코드로 작곡·합성한 음악, 싱크 자동 측정, 모드 6개) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/stellar-pulse/) · [설명](home-projects/stellar-pulse/README.md) | - |
+| 🌠 스텔라 펄스 | 별빛 신호를 따라 태양계→은하계→?의 우주로 달리는 Three.js 3D 하드코어 리듬 게임 (이야기 3장, 4줄+NOVA, 곡 5개·난이도 3개, 엄격한 ±ms 판정, 롱노트·지뢰, 트랙이 휘고 빨라지고 뒤집히는 연출, 화면 오류·색 반전·거울·정전·물결 기믹, 쉬움·원래 난이도 세계선 2개, 레벨·업적·스킨·오늘의 신호, 곡마다 다른 천체(행성·태양·은하·블랙홀), 코드로 작곡·합성한 음악, 싱크 자동 측정, 모드 6개) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/stellar-pulse/) · [설명](home-projects/stellar-pulse/README.md) | - |
 | 👑 무너진 왕관 | 왕관 조각을 삼킨 괴물 넷과 무너진 왕을 쓰러뜨리는 2D 도트 하드코어 보스 레이드 (보스 5명·2페이즈, 무기 8종·무기 기술, 구르기 무적·패링·치명타, 잔불 회수와 레벨 업, 기술 이름표 예고, 보스마다 다른 음악) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/fallen-crown/) · [설명](home-projects/fallen-crown/README.md) | - |
 | 🎅 별빛 썰매 | (프로토타입) 산타가 루돌프의 썰매를 타고 끝없는 얼음 기둥 사이를 빠져나가며 점수를 쌓는 횡스크롤 2D 모던 도트 게임 (점수 배수·아슬아슬 보너스, 불쑥 몰려오는 먹구름, 가는 쪽으로 기우는 루돌프, 빛 번짐과 달빛 줄기, 전체 화면·게임패드·마우스, 직접 연주되는 캐럴) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/starlight-sleigh/) · [설명](home-projects/starlight-sleigh/README.md) | - |
 | 🗝️ 한 방 한 방 던전 | 방을 하나씩 클리어하며 내려가는 도트 로그라이트 횡스크롤 액션 (마을(상점·여관·길드·낮밤), 전직 10종(전사→기사/배틀메이지/도적→2차 6종)과 퀘스트, 3연타·스킬·무적 대쉬, 해골·유령·천사 정예, 창에 꽉 차는 해상도) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/dungeon-one-hit/) · [설명](home-projects/dungeon-one-hit/README.md) | - |

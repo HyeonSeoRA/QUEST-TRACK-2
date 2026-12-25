@@ -35,6 +35,7 @@ SP.select = (() => {
     $('#btnStart').onclick = start;
     $('#btnStory').onclick = replayStory;
     $('#btnWorld').onclick = toggleWorld;
+    $('#btnProfile').onclick = () => SP.profile.open();
     $('#btnSettings').onclick = () => SP.settings.open();
     $('#spdDown').onclick = () => speed(-0.25);
     $('#spdUp').onclick = () => speed(0.25);
@@ -61,6 +62,7 @@ SP.select = (() => {
     const list = $('#songList');
     list.innerHTML = '';
     makeThumbs();
+    const daily = SP.progress.daily(isLocked);
     let lastCh = 0;
     SP.SONGS.forEach((s, i) => {
       const locked = isLocked(s);
@@ -82,6 +84,7 @@ SP.select = (() => {
           <div class="sc-lv">${C.DIFFS.map((d) => `<span style="color:${d.color}">${C.levelOf(s, d.id, W)}</span>`).join('')}<em>${s.bpm} BPM</em></div>
         </div>
         <div class="sc-lamps">${lamps}</div>`;
+      if (!locked && daily.song === s) card.appendChild(el('div', 'daily-tag' + (daily.done ? ' done' : ''), daily.done ? '✓ 오늘의 신호 완료' : `★ 오늘의 신호 · ${C.DIFFS[daily.diffIdx].name} · XP×2`));
       card.style.setProperty('--c', s.colors[0]);
       card.onclick = () => choose(i);
       list.appendChild(card);
@@ -181,6 +184,8 @@ SP.select = (() => {
 
   // 세계선 바꾸기: 제 1 세계선(쉬움) ↔ 제 2 세계선(원래 난이도)
   function renderWorld() {
+    const L = SP.progress.levelOf(SP.progress.P().xp);
+    $('#btnProfile').innerHTML = `<b class="pf-lv">LV ${L.lv}</b>${SP.progress.titleOf(L.lv)} <kbd>P</kbd>`;
     const w = C.WORLDS[SP.store.data.world];
     const b = $('#btnWorld');
     b.innerHTML = `<i>◈</i>${w.name} <kbd>W</kbd>`;
@@ -259,6 +264,7 @@ SP.select = (() => {
     else if (code === 'KeyS') SP.settings.open();
     else if (code === 'KeyT') replayStory();
     else if (code === 'KeyW') toggleWorld();
+    else if (code === 'KeyP') SP.profile.open();
     else if (code === 'Escape') { SP.audio.stopPreview(); SP.ui.show('title'); }
     else {
       const m = C.MODS.find((x) => 'Digit' + x.key === code);
@@ -267,5 +273,5 @@ SP.select = (() => {
     }
     return true;
   }
-  return { open, onKey, refresh: () => { if (built) { renderList(); renderDiff(); } } };
+  return { open, onKey, isLocked, refresh: () => { if (built) { renderWorld(); renderList(); renderDiff(); } } };
 })();

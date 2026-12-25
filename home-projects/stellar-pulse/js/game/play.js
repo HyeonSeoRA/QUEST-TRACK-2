@@ -53,6 +53,7 @@ SP.play = (() => {
       k: C.BASE_SPEED * st.speed,
       travel: 0,
       t: -C.LEAD_IN,
+      minGauge: 100,
       auto: /[?&]auto/.test(location.search),
     };
     if (S.auto) console.log('CHART', song.id, C.DIFFS[diffIdx].id, JSON.stringify({ notes: chart.count, holds: chart.holds, mines: chart.mines, peak: chart.peak, units: chart.units }));
@@ -152,10 +153,13 @@ SP.play = (() => {
       score: failed ? J.score : J.score, acc: J.acc, counts: J.counts, maxCombo: J.maxCombo,
       fast: J.fast, slow: J.slow, deltas: J.deltas, failed, lamp: J.lamp(), nofail: !!S.mods.nofail,
       total: S.chart.units,
+      minGauge: S.minGauge, playTime: Math.max(0, Math.min(S.t, S.lastNoteT)),
     };
     const diffId = C.recKey(C.DIFFS[S.diffIdx].id, S.world);
     const sub = SP.store.submit(S.song.id, diffId, { score: failed ? 0 : res.score, acc: res.acc, lamp: res.lamp, maxCombo: res.maxCombo, nofail: res.nofail });
     res.isNew = sub.isNew; res.prev = sub.prev;
+    // 레벨·업적·오늘의 신호 (난이도와 상관없는 보상)
+    res.prog = SP.progress.record(res, SP.select.isLocked);
     if (/[?&]auto/.test(location.search)) console.log('RESULT', JSON.stringify({ score: res.score, acc: res.acc, counts: res.counts, maxCombo: res.maxCombo, failed }));
     S = null;
     SP.hud.errorFx(false);
@@ -193,6 +197,7 @@ SP.play = (() => {
     if (S.state === 'playing') {
       if (S.auto) autoPlay(t);
       J.update(t, S.held);
+      S.minGauge = Math.min(S.minGauge, J.gauge);
       if (J.failed) {
         S.state = 'failing'; S.failAt = performance.now();
         SP.audio.windDown(1.4);

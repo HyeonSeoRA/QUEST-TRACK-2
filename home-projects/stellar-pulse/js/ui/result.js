@@ -37,8 +37,25 @@ SP.result = (() => {
       `<div><span style="color:#5fd0ff">FAST</span><b>${r.fast}</b></div>` +
       `<div><span style="color:#ff8a5f">SLOW</span><b>${r.slow}</b></div>`;
     $('#resTable').innerHTML = rows;
+    showProg(r.prog);
     drawHist(r.deltas);
     SP.audio.sfx(r.failed ? 'mine' : 'confirm');
+  }
+
+  // 얻은 XP, 레벨 업, 새 업적
+  function showProg(g) {
+    const box = $('#resProg');
+    if (!g) { box.innerHTML = ''; return; }
+    const lvUp = g.after.lv > g.before.lv;
+    box.innerHTML = SP.profile.levelHtml(g.xpTotal) +
+      `<div class="xp-line"><b>+${g.gained} XP</b>${g.parts.map((p) => `<span>${p.name} +${p.xp}</span>`).join('')}${lvUp ? `<em>LEVEL UP! LV ${g.after.lv}</em>` : ''}</div>` +
+      (g.dailyNow ? '<div class="xp-daily">★ 오늘의 신호 완료!</div>' : '') +
+      (g.got.length ? `<div class="xp-ach">${g.got.map((a) => `<span>${a.icon} ${a.name}</span>`).join('')}</div>` : '');
+    g.got.forEach((a, i) => setTimeout(() => SP.progress.toast(a), 700 + i * 500));
+    if (lvUp) {
+      const newSkin = SP.progress.SKINS.find((s) => !s.ach && s.lv > g.before.lv && s.lv <= g.after.lv);
+      if (newSkin) setTimeout(() => SP.progress.toast({ icon: '🎨', name: '새 스킨: ' + newSkin.name, desc: '프로필(P) → 스킨에서 고를 수 있어요', tag: 'NEW SKIN' }), 600);
+    }
   }
 
   // 타이밍 분포 그래프 (왼쪽이 일찍, 오른쪽이 늦게)
@@ -79,7 +96,7 @@ SP.result = (() => {
     const seen = SP.store.data.seen;
     if (last && !last.failed && last.lamp >= 3 && last.song.chapter === 3 && !seen.epilogue) {
       seen.epilogue = true; SP.store.save();
-      SP.story.play('epilogue', () => SP.select.open());
+      SP.story.play('epilogue', () => { SP.select.open(); SP.progress.check(); });
     } else SP.select.open();
   }
   function onKey(type, code) {

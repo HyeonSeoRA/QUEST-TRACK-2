@@ -30,6 +30,13 @@ SP.world = (() => {
     post.setSize(W, H, pr);
   }
   function setSky(kind) { space.setSky(kind); }
+  // 스킨: 노트·판정선·불꽃의 줄 색 (보기만 바뀌어요)
+  function setLaneColors(cols) {
+    const C = SP.config;
+    for (let l = 0; l < 4; l++) C.LANE_COLORS[l] = cols[l];
+    notes.laneCol.forEach((c, l) => c.set(cols[l]));
+    track.setLaneColors(cols);
+  }
   function setPalette(colors) {
     SP.U.uColA.value.set(colors[0]);
     SP.U.uColB.value.set(colors[1]);
@@ -152,7 +159,7 @@ SP.world = (() => {
   function reset() { notes.reset(); v.spin = 0; v.flip = 0; SP.U.uWave.value = 0; }
 
   return {
-    init, resize, frame, setPalette, setSky, hit, holdSpark, miss, mine, fail, reset,
+    init, resize, frame, setPalette, setSky, setLaneColors, hit, holdSpark, miss, mine, fail, reset,
     get notes() { return notes; }, get post() { return post; }, get camera() { return camera; },
   };
 })();
