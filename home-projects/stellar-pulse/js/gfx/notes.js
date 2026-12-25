@@ -108,7 +108,7 @@ SP.NoteRenderer = class {
     while (this.start < notes.length) {
       const n = notes[this.start];
       const endT = n.type === 'hold' ? n.end : n.t;
-      if (endT < t - 1.0) this.start++; else break;
+      if (endT < t - 2.0) this.start++; else break;
     }
     for (let i = this.start; i < notes.length; i++) {
       const n = notes[i];
@@ -117,20 +117,20 @@ SP.NoteRenderer = class {
       const x = (n.lane - 1.5) * W;
       if (n.type === 'tap') {
         if (n.done && n.judged !== 'miss') continue;
-        if (z0 > 8) continue;
+        if (z0 > 14) continue;
         const missed = n.judged === 'miss';
         this._put(this.taps, nt++, x, 0.12, z0, 1, 1, 1, missed ? this.grey : this.laneCol[n.lane], missed ? 0.45 : 1.15);
       } else if (n.type === 'nova') {
         if (n.done && n.judged !== 'miss') continue;
-        if (z0 > 8) continue;
+        if (z0 > 14) continue;
         const missed = n.judged === 'miss';
         this._put(this.novas, nn++, 0, 0.1, z0, 1, 1, 1, missed ? this.grey : this.novaCol, missed ? 0.45 : 1.3);
       } else if (n.type === 'mine') {
-        if (n.exploded || z0 > 8) continue;
+        if (n.exploded || z0 > 14) continue;
         this._put(this.mines, nm++, x, 0.35, z0, 1, 1, 1, this.mineCol, 1, time * 3 + n.id);
       } else if (n.type === 'hold') {
         const z1 = -(n.endPos - curPos) * k;
-        if (n.finished || z1 > 1) continue;
+        if (n.finished || z1 > 14) continue;
         const holding = n.holding;
         const dead = n.dropped || (n.judged === 'miss');
         let head = holding ? Math.min(0, z0) : z0;

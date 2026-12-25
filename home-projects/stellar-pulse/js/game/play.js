@@ -175,8 +175,8 @@ SP.play = (() => {
   // 매 프레임
   function frame(dt, time) {
     if (!S) {
-      menuTravel += dt * 14;
-      return { mode: 'menu', time, travel: menuTravel, scroll: menuTravel * 0.5, pulse: 0.5 + 0.5 * Math.sin(time * 3.6), stretch: 1, spectrum: SP.audio.spectrum() };
+      menuTravel += dt * 14 * SP.story.warp;
+      return { mode: 'menu', time, travel: menuTravel, scroll: menuTravel * 0.5, pulse: 0.5 + 0.5 * Math.sin(time * 3.6), stretch: SP.story.stretch, spectrum: SP.audio.spectrum() };
     }
     const tl = S.chart.timeline;
     if (S.state === 'playing') S.t = gameTime(performance.now());

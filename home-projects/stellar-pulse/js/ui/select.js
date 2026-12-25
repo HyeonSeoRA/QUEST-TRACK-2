@@ -8,19 +8,32 @@ SP.select = (() => {
   let renderQueue = Promise.resolve();
   const UNLOCK_ALL = /[?&]unlock/.test(location.search);
 
+  // 이야기 순서대로 열려요: 앞 곡을 아무 난이도로 클리어하면 다음 곡이 열림
+  const cleared = (song) => {
+    const r = SP.store.data.records[song.id];
+    return !!(r && Object.values(r).some((x) => x.lamp >= 3));
+  };
   function isLocked(song) {
-    if (!song.unlock || UNLOCK_ALL) return false;
-    const r = SP.store.data.records[song.unlock.song];
-    return !(r && Object.values(r).some((x) => x.lamp >= 3));
+    const i = SP.SONGS.indexOf(song);
+    if (i <= 0 || UNLOCK_ALL) return false;
+    return !cleared(SP.SONGS[i - 1]);
+  }
+  const lockText = (song) => {
+    const prev = SP.SONGS[SP.SONGS.indexOf(song) - 1];
+    return prev.title + ' 를 아무 난이도로 클리어하면 열려요';
+  };
+  function makeThumbs() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 160;
+    thumbs.length = 0;
+    SP.SONGS.forEach((s) => { SP.drawJacket(c, s, isLocked(s)); thumbs.push(c.toDataURL()); });
   }
 
   function build() {
     if (built) return;
     built = true;
-    const c = document.createElement('canvas');
-    c.width = c.height = 160;
-    SP.SONGS.forEach((s) => { SP.drawJacket(c, s, isLocked(s)); thumbs.push(c.toDataURL()); });
     $('#btnStart').onclick = start;
+    $('#btnStory').onclick = replayStory;
     $('#btnSettings').onclick = () => SP.settings.open();
     $('#spdDown').onclick = () => speed(-0.25);
     $('#spdUp').onclick = () => speed(0.25);
@@ -45,8 +58,17 @@ SP.select = (() => {
   function renderList() {
     const list = $('#songList');
     list.innerHTML = '';
+    makeThumbs();
+    let lastCh = 0;
     SP.SONGS.forEach((s, i) => {
       const locked = isLocked(s);
+      if (s.chapter !== lastCh) {
+        lastCh = s.chapter;
+        const ch = SP.CHAPTERS[s.chapter];
+        const h = el('div', 'chapter-head' + (locked ? ' locked' : ''), `<b>CHAPTER ${ch.n}</b><span>${locked ? '???' : ch.name}</span><em>${locked ? '' : ch.en}</em>`);
+        h.style.setProperty('--c', ch.colors[0]);
+        list.appendChild(h);
+      }
       const card = el('div', 'song-card' + (i === songIdx ? ' on' : '') + (locked ? ' locked' : ''));
       const lamps = C.DIFFS.map((d) => lampBadge(SP.store.rec(s.id, d.id))).join('');
       card.innerHTML = `
@@ -76,8 +98,8 @@ SP.select = (() => {
     $('#sdTitle').innerHTML = locked ? 'LOCKED' : `${s.title}<small>${s.kr}</small>`;
     const comp = SP.play.composed(s);
     $('#sdMeta').innerHTML = locked
-      ? `<span class="lock-msg">🔒 ${s.unlock.text}</span>`
-      : `<span>${s.bpm} BPM</span><span>${fmtTime(comp.duration - 2.5)}</span><span>${s.style === 'dnb' ? 'DRUM & BASS' : s.style === 'hard' ? 'HARDCORE' : 'TRANCE'}</span><p>${s.story}</p>`;
+      ? `<span class="lock-msg">🔒 ${lockText(s)}</span>`
+      : `<span>CHAPTER ${s.chapter} · ${SP.CHAPTERS[s.chapter].name}</span><span>${s.bpm} BPM</span><span>${fmtTime(comp.duration - 2.5)}</span><span>${s.style === 'dnb' ? 'DRUM & BASS' : s.style === 'hard' ? 'HARDCORE' : 'TRANCE'}</span><p>${s.story}</p>`;
     SP.world.setPalette(s.colors);
     document.documentElement.style.setProperty('--accent', s.colors[0]);
     document.documentElement.style.setProperty('--accent2', s.colors[1]);
@@ -179,7 +201,23 @@ SP.select = (() => {
     if (isLocked(s)) { SP.audio.sfx('blip'); return; }
     SP.audio.stopPreview();
     SP.audio.sfx('confirm');
+    // 새 장의 첫 곡이면 그 장의 이야기를 먼저 보여 줘요
+    const seen = SP.store.data.seen;
+    const key = 'ch' + s.chapter;
+    if (s.chapter > 1 && !seen[key] && SP.STORY[key]) {
+      seen[key] = true; SP.store.save();
+      const i = songIdx, d = diffIdx;
+      SP.story.play(key, () => SP.play.start(i, d));
+      return;
+    }
     SP.play.start(songIdx, diffIdx);
+  }
+
+  // 지금까지 본 이야기를 처음부터 다시 보기
+  function replayStory() {
+    const seen = SP.store.data.seen;
+    const keys = ['prologue'].concat(['ch2', 'ch3', 'epilogue'].filter((k) => seen[k]));
+    SP.story.play(keys, () => open());
   }
 
   function onKey(type, code) {
@@ -192,6 +230,7 @@ SP.select = (() => {
     else if (code === 'BracketLeft') speed(-0.25);
     else if (code === 'BracketRight') speed(0.25);
     else if (code === 'KeyS') SP.settings.open();
+    else if (code === 'KeyT') replayStory();
     else if (code === 'Escape') { SP.audio.stopPreview(); SP.ui.show('title'); }
     else {
       const m = C.MODS.find((x) => 'Digit' + x.key === code);

@@ -232,3 +232,31 @@ kbd { font-family: var(--font-n); font-size: 0.72em; padding: 1px 6px; border: 1
   .jacket-wrap { max-width: 220px; }
   .res-wrap { grid-template-columns: 1fr; gap: 10px; }
 }
+
+/* ===== 이야기 (말풍선 없이 글자만) ===== */
+#scr-story { z-index: 12; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: radial-gradient(ellipse at center, rgba(2,3,10,0.15) 0%, rgba(2,3,10,0.7) 75%); }
+.story-center { text-align: center; width: min(1000px, 90vw); }
+.story-line { font-family: var(--font-k); font-weight: 700; font-size: clamp(20px, 2.4vw, 32px); line-height: 1.6; letter-spacing: 0.04em; color: #eef6ff;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 2px #fff; opacity: 0; min-height: 1.6em; }
+.story-big { font-family: var(--font-d); font-weight: 900; font-size: clamp(44px, 7vw, 96px); letter-spacing: 0.25em; opacity: 0;
+  background: linear-gradient(180deg, #fff 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 70%, transparent)); }
+.story-sub { font-family: var(--font-k); font-weight: 900; font-size: clamp(16px, 1.8vw, 22px); letter-spacing: 0.6em; color: var(--accent); opacity: 0; margin-top: 6px; }
+.story-line.show, .story-big.show, .story-sub.show { opacity: 1; transition: opacity 0.3s; }
+.story-big.show { animation: storyBig 1.2s ease-out; }
+@keyframes storyBig { from { letter-spacing: 0.9em; filter: blur(10px); } to { letter-spacing: 0.25em; } }
+.story-line.out, .story-big.out, .story-sub.out { opacity: 0; transform: translateY(-8px); filter: blur(4px); transition: 0.45s; }
+.story-dots { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+.story-dots i { width: 18px; height: 3px; background: rgba(255,255,255,0.15); }
+.story-dots i.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.story-hint { position: absolute; bottom: 28px; width: 100%; text-align: center; font-family: var(--font-n); color: var(--dim); letter-spacing: 0.15em; font-size: 13px; }
+
+/* 곡 목록의 장 제목 */
+.chapter-head { --c: var(--accent); display: flex; align-items: baseline; gap: 10px; margin: 6px 0 -2px; padding: 2px 4px; border-bottom: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+.chapter-head:first-child { margin-top: 0; }
+.chapter-head b { font-family: var(--font-d); font-size: 11px; letter-spacing: 0.25em; color: var(--c); }
+.chapter-head span { font-weight: 900; font-size: 14px; }
+.chapter-head em { font-style: normal; font-family: var(--font-d); font-size: 10px; letter-spacing: 0.2em; color: var(--dim); margin-left: auto; }
+.chapter-head.locked { opacity: 0.5; }
+.sel-head-right { display: flex; gap: 8px; }

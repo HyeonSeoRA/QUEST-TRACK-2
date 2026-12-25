@@ -1,26 +1,34 @@
 // 채보 생성기: 작곡된 이벤트(킥·스네어·멜로디…)에서 노트를 뽑아 4줄에 배치해요.
 // 난이도가 높을수록 더 많은 악기를 따라가고, 동시치기·연타·지뢰가 많아져요.
 SP.chart = (() => {
-  const CFG = [
-    { // NORMAL
-      leadGrid: 2, kick: 'beat', snare: true, roll: 4, hat: false,
-      maxChord: 2, chordProb: 0.25, jackGap: 0.34, rowGapSteps: 2, rowGapSec: 0.2,
-      holdMin: 1.5, mine: 0, nova: true,
-    },
-    { // HARD
-      leadGrid: 1, kick: 'all', snare: true, roll: 2, hat: false,
-      maxChord: 2, chordProb: 0.7, jackGap: 0.17, rowGapSteps: 1, rowGapSec: 0.1,
-      holdMin: 1, mine: 0.1, nova: true,
-    },
-    { // STELLAR
-      leadGrid: 1, kick: 'all', snare: true, roll: 0.5, hat: true,
-      maxChord: 3, chordProb: 1, jackGap: 0.11, rowGapSteps: 0.5, rowGapSec: 0.06,
-      holdMin: 0.75, mine: 0.24, nova: true,
-    },
-  ];
+  // 난이도 규칙. tier 는 이야기 순서(0 = 태양계 첫 곡 … 1 = ?의 우주)로,
+  // 뒤 장일수록 동시치기·지뢰·연타가 늘고 간격은 좁아져요. (노래는 그대로)
+  function makeCfg(diffIdx, tier) {
+    const t = tier;
+    if (diffIdx === 0) return { // NORMAL
+      leadGrid: 2, kick: 'beat', snare: true, roll: 4, hat: 0,
+      maxChord: 2, chordProb: 0.1 + 0.3 * t, triple: 0, jackGap: 0.4 - 0.08 * t,
+      rowGapSteps: 2, rowGapSec: 0.25 - 0.12 * t,
+      holdMin: 1.5, mine: t > 0.9 ? 0.04 : 0, nova: true,
+    };
+    if (diffIdx === 1) return { // HARD
+      leadGrid: 1, kick: 'all', snare: true, roll: 2, hat: 0,
+      maxChord: 2, chordProb: 0.45 + 0.4 * t, triple: 0, jackGap: 0.19 - 0.04 * t,
+      rowGapSteps: 1, rowGapSec: 0.12 - 0.03 * t,
+      holdMin: 1, mine: 0.04 + 0.12 * t, nova: true,
+    };
+    return { // STELLAR
+      leadGrid: 1, kick: 'all', snare: true, roll: 0.5, hat: 0.5 + 0.5 * t,
+      maxChord: 3, chordProb: 0.75 + 0.25 * t, triple: 0.2 + 0.25 * t, jackGap: 0.12 - 0.02 * t,
+      rowGapSteps: 0.5, rowGapSec: 0.07 - 0.015 * t,
+      holdMin: 0.75, mine: 0.1 + 0.25 * t, nova: true,
+    };
+  }
 
   function generate(comp, diffIdx) {
-    const C = CFG[diffIdx];
+    const order = SP.SONGS.indexOf(comp.song);
+    const tier = SP.SONGS.length > 1 && order >= 0 ? order / (SP.SONGS.length - 1) : 0.5;
+    const C = makeCfg(diffIdx, tier);
     const spb = comp.spb;
     const r = SP.util.rng(comp.song.id + '#' + diffIdx);
     const rows = new Map();
@@ -49,7 +57,7 @@ SP.chart = (() => {
           row(e.b).items.push({ src: e.fill ? 'roll' : 'snare', pri: 3 });
           break;
         case 'hat':
-          if (C.hat && e.type === 'drop' && onGrid(e.b, 1) && !onGrid(e.b, 2)) row(e.b).items.push({ src: 'hat', pri: 1 });
+          if (C.hat && e.type === 'drop' && onGrid(e.b, 1) && !onGrid(e.b, 2) && r() < C.hat) row(e.b).items.push({ src: 'hat', pri: 1 });
           break;
         case 'crash':
           if (C.nova && (diffIdx > 0 || e.v >= 1)) row(e.b).nova = true;
@@ -86,7 +94,7 @@ SP.chart = (() => {
       // 동시치기 개수
       let max = 1;
       if (items.length > 1 && r() < C.chordProb) max = Math.min(C.maxChord, items.length);
-      if (diffIdx === 2 && items.length >= 2 && items[0].src === 'lead' && r() < 0.35) max = Math.min(3, items.length + 1);
+      if (C.triple && items.length >= 2 && items[0].src === 'lead' && r() < C.triple) max = Math.min(3, items.length + 1);
       items = items.slice(0, max);
       if (diffIdx === 2 && max === 3 && items.length === 2) items.push({ src: 'kick', pri: 2 });
 
@@ -168,5 +176,5 @@ SP.chart = (() => {
       avgNps: ts.length / Math.max(1, (ts[ts.length - 1] || 1) - (ts[0] || 0)),
     };
   }
-  return { generate, CFG };
+  return { generate, makeCfg };
 })();

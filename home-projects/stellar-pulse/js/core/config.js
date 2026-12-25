@@ -6,7 +6,7 @@ SP.config = {
   BASE_SPEED: 12,          // SPEED 1.0 일 때 1초에 움직이는 거리
   LEAD_IN: 2.2,            // 곡 시작 전 준비 시간(초)
 
-  // 판정 범위(초). 아주 엄격해요.
+  // 판정 범위(초). 일찍(−)·늦게(+) 똑같이 ±win 안이면 그 판정. 아주 엄격해요.
   JUDGE: [
     { id: 'stellar', name: 'STELLAR', win: 0.020, score: 1.00, gauge: +0.5, color: '#7ff9ff' },
     { id: 'perfect', name: 'PERFECT', win: 0.042, score: 0.90, gauge: +0.35, color: '#ffe27a' },
@@ -15,7 +15,6 @@ SP.config = {
   ],
   MISS: { id: 'miss', name: 'MISS', score: 0, gauge: -9, color: '#ff3d6e' },
   MINE_GAUGE: -11,
-  EARLY_POOR: 0.15,        // 이만큼 일찍 누르면 '빈 타격'이 아니라 MISS (헛치기 방지)
   HOLD_RELEASE_GRACE: 0.09,// 롱노트 끝 직전 이만큼은 일찍 떼도 괜찮아요
 
   DIFFS: [

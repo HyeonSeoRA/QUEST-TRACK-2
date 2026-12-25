@@ -75,15 +75,22 @@ SP.result = (() => {
     g.textAlign = 'left';
   }
 
+  function back() {
+    const seen = SP.store.data.seen;
+    if (last && !last.failed && last.lamp >= 3 && last.song.chapter === 3 && !seen.epilogue) {
+      seen.epilogue = true; SP.store.save();
+      SP.story.play('epilogue', () => SP.select.open());
+    } else SP.select.open();
+  }
   function onKey(type, code) {
     if (SP.ui.current !== 'result' || type !== 'down') return false;
     if (code === 'KeyR') SP.play.start(last.songIdx, last.diffIdx);
-    else if (code === 'Enter' || code === 'Escape') SP.select.open();
+    else if (code === 'Enter' || code === 'Escape') back();
     return true;
   }
   document.addEventListener('DOMContentLoaded', () => {
     $('#btnResRetry').onclick = () => SP.play.start(last.songIdx, last.diffIdx);
-    $('#btnResBack').onclick = () => SP.select.open();
+    $('#btnResBack').onclick = back;
   });
   return { show, onKey };
 })();

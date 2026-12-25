@@ -27,11 +27,23 @@
   <div class="title-foot">D F J K · SPACE · ESC &nbsp;|&nbsp; 헤드폰을 추천해요</div>
 </section>
 
+<!-- ========== 이야기 (말풍선 없이 화면 가운데 글자) ========== -->
+<section id="scr-story" class="screen hidden">
+  <div class="story-center">
+    <div class="story-big" id="storyBig"></div>
+    <div class="story-sub" id="storySub"></div>
+    <div class="story-line" id="storyLine"></div>
+  </div>
+  <div class="story-dots" id="storyDots"></div>
+  <div class="story-hint">Enter · Space 다음 &nbsp;|&nbsp; Esc 건너뛰기</div>
+</section>
+
 <!-- ========== 곡 선택 ========== -->
 <section id="scr-select" class="screen hidden">
   <header class="sel-head">
     <div class="sel-logo">STELLAR<span>PULSE</span></div>
     <div class="sel-head-right">
+      <button class="btn ghost" id="btnStory">📖 이야기 <kbd>T</kbd></button>
       <button class="btn ghost" id="btnSettings">⚙ 설정 <kbd>S</kbd></button>
     </div>
   </header>
@@ -55,7 +67,7 @@
       </div>
     </div>
   </div>
-  <footer class="sel-foot">↑↓ 곡 &nbsp; ←→ 난이도 &nbsp; Enter 시작 &nbsp; 1~6 모드 &nbsp; [ ] 속도 &nbsp; S 설정</footer>
+  <footer class="sel-foot">↑↓ 곡 &nbsp; ←→ 난이도 &nbsp; Enter 시작 &nbsp; 1~6 모드 &nbsp; [ ] 속도 &nbsp; S 설정 &nbsp; T 이야기</footer>
 </section>
 
 <!-- ========== 설정 ========== -->
@@ -164,6 +176,7 @@
 <script src="js/audio/engine.js"></script>
 <!-- data : 곡 정보 -->
 <script src="js/data/songs.js"></script>
+<script src="js/data/story.js"></script>
 <!-- chart : 채보 -->
 <script src="js/chart/timeline.js"></script>
 <script src="js/chart/generator.js"></script>
@@ -185,6 +198,7 @@
 <script src="js/ui/settings.js"></script>
 <script src="js/ui/calibrate.js"></script>
 <script src="js/ui/result.js"></script>
+<script src="js/ui/story.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

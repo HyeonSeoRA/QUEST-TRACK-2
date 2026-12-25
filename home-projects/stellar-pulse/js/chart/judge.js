@@ -69,14 +69,8 @@ SP.Judge = class {
     const n = list[i];
     if (!n) return false;
     const delta = t - n.t;
-    if (delta < -this.cfg.EARLY_POOR) return false; // 너무 이른 헛치기는 무시
-    if (delta < -GOOD) { // 살짝 이르게 쳤다면 그 노트는 MISS (헛치기 방지)
-      n.done = true; n.judged = 'miss';
-      this._apply(this.cfg.MISS, n, delta, lane);
-      if (n.type === 'hold') this._apply(this.cfg.MISS, n, null, lane, true);
-      return true;
-    }
-    if (delta > GOOD) return false;
+    // 판정은 일찍(−)과 늦게(+)가 똑같은 ±범위예요. 범위 밖에서 누르면 아무 일도 없어요.
+    if (Math.abs(delta) > GOOD) return false;
     // 앞 롱노트가 아직 '누르는 중'으로 남아 있으면 먼저 끝 판정
     if (this.active[lane]) this.release(lane, t);
     const j = this._classify(Math.abs(delta));
@@ -92,7 +86,7 @@ SP.Judge = class {
     const n = this.nova[i];
     if (!n) return false;
     const delta = t - n.t;
-    if (delta < -GOOD || delta > GOOD) return false;
+    if (Math.abs(delta) > GOOD) return false;
     const j = this._classify(Math.abs(delta));
     n.done = true; n.judged = j.id;
     this._apply(j, n, delta, -1);

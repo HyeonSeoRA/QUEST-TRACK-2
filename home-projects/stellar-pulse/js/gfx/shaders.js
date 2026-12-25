@@ -29,7 +29,8 @@ SP.GLSL = {
     float noteFade(float d) {
       float a = 1.0 - smoothstep(uView * 0.82, uView, d);
       a *= 1.0 - smoothstep(uSudden - 7.0, uSudden, d);
-      a *= smoothstep(uHidden, uHidden + 5.0, d);
+      // HIDDEN 이 켜졌을 때만 가까운 노트를 숨겨요 (판정선 뒤로 지나간 노트는 화면 밖까지 그대로)
+      if (uHidden > 0.01) a *= smoothstep(uHidden, uHidden + 5.0, d);
       return a;
     }`,
   noise: /* glsl */`

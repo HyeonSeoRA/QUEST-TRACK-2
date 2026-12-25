@@ -1,7 +1,7 @@
 // 화면 전환 도우미
 SP.ui = (() => {
   const { $ } = SP.util;
-  const names = ['title', 'select', 'settings', 'calib', 'play', 'pause', 'result'];
+  const names = ['title', 'story', 'select', 'settings', 'calib', 'play', 'pause', 'result'];
   const el = (n) => $('#scr-' + n);
   let current = 'title';
   function show(name, overlay) {

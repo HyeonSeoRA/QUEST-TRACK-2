@@ -10,6 +10,7 @@ SP.store = (() => {
     mods: {},
     records: {},
     last: { song: 0, diff: 1 },
+    seen: {},   // 본 이야기
   });
   let data = defaults();
   try {

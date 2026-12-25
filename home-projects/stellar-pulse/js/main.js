@@ -7,6 +7,7 @@
 
     SP.input.on((type, code, ts, e) => {
       if (SP.play.active) return SP.play.onKey(type, code, ts);
+      if (SP.story.onKey(type, code)) return true;
       if (SP.calibrate.onKey(type, code, ts)) return true;
       if (SP.settings.onKey(type, code)) return true;
       if (SP.ui.current === 'title' && type === 'down') { enter(); return true; }
@@ -28,6 +29,7 @@
       requestAnimationFrame(loop);
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
+      SP.story.update(dt);
       const state = SP.play.frame(dt, (now - t0) / 1000);
       // 음악을 합성하는 동안(로딩 화면)은 3D 를 가끔만 그려서 계산을 양보해요
       if (SP.ui.isLoading && (++skip % 8) !== 0) return;
@@ -47,7 +49,12 @@
     if (SP.ui.current !== 'title') return;
     SP.audio.resume();
     SP.audio.sfx('confirm');
-    SP.select.open();
+    // 처음 시작할 때는 이야기부터
+    const seen = SP.store.data.seen;
+    if (!seen.prologue) {
+      seen.prologue = true; SP.store.save();
+      SP.story.play('prologue', () => SP.select.open());
+    } else SP.select.open();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
