@@ -154,7 +154,7 @@ SP.Track = class {
         }`,
       fragment: `
         uniform float uView, uPulse; varying float vD; varying vec3 vC;
-        void main(){ float a = smoothstep(8.0, 26.0, vD) * (1.0 - smoothstep(uView * 0.55, uView * 0.9, vD)); gl_FragColor = vec4(vC * a * (0.3 + uPulse * 0.45), 1.0); }`,
+        void main(){ float a = smoothstep(32.0, 55.0, vD) * (1.0 - smoothstep(uView * 0.7, uView * 0.95, vD)); gl_FragColor = vec4(vC * a * (0.3 + uPulse * 0.45), 1.0); }`,
     });
     this.gates = new THREE.InstancedMesh(geo, mat, N);
     this.gates.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);

@@ -50,7 +50,7 @@ SP.Particles = class {
       uniforms: { uCol: { value: new THREE.Color() }, uA: { value: 0 } },
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `uniform vec3 uCol; uniform float uA; varying vec2 vUv; void main(){ float a = (1.0 - vUv.y) * smoothstep(0.5, 0.1, abs(vUv.x - 0.5)) * uA; gl_FragColor = vec4(uCol * a * 0.55, 1.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uA; varying vec2 vUv; void main(){ float a = (1.0 - vUv.y) * smoothstep(0.5, 0.1, abs(vUv.x - 0.5)) * uA; gl_FragColor = vec4(uCol * a * 0.35, 1.0); }`,
     });
     for (let l = 0; l < 5; l++) {
       const m = new THREE.Mesh(bg, bm());
@@ -110,8 +110,8 @@ SP.Particles = class {
       m.userData.life -= dt * 2.6;
       if (m.userData.life <= 0) { m.visible = false; continue; }
       const k = (1 - m.userData.life);
-      m.scale.setScalar((0.4 + k * 1.6) * m.userData.scale);
-      m.material.opacity = m.userData.life;
+      m.scale.setScalar((0.35 + k * 0.75) * m.userData.scale);
+      m.material.opacity = m.userData.life * 0.55;
     }
     for (const m of this.beams) {
       if (!m.visible) continue;

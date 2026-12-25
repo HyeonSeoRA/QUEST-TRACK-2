@@ -93,7 +93,7 @@ SP.world = (() => {
     const big = j.id === 'stellar' || j.id === 'perfect';
     if (lane < 0) {
       for (let l = 0; l < 4; l++) parts.burst(laneX(l), 0.2, 0, C.NOVA_COLOR, 10, 1);
-      parts.ring(0, 0, C.NOVA_COLOR, 3.2);
+      parts.ring(0, 0, C.NOVA_COLOR, 2.2);
       parts.beam(-1, 0, C.NOVA_COLOR, 5.5);
       track.flashLane(-1);
       post.flash(0.06, C.NOVA_COLOR);

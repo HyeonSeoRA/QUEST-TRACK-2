@@ -45,7 +45,9 @@ SP.NoteRenderer = class {
     const novaSize = new THREE.Vector3(W * 4.15, 0.16, 0.4);
     this.novas = mk(new THREE.BoxGeometry(novaSize.x, novaSize.y, novaSize.z), novaSize, 64);
 
-    const holdGeo = new THREE.BoxGeometry(W * 0.5, 0.07, 1, 1, 1, 40);
+    // 롱노트 몸통: 넓고 밝게, 양쪽 테두리가 빛나고 에너지 줄무늬가 흘러요
+    const HW = W * 0.72;
+    const holdGeo = new THREE.BoxGeometry(HW, 0.1, 1, 1, 1, 40);
     holdGeo.translate(0, 0, -0.5);
     this.holds = mk(holdGeo, new THREE.Vector3(1, 1, 1), 160, `
       ${SP.GLSL.fade}
@@ -54,12 +56,16 @@ SP.NoteRenderer = class {
       void main(){
         float a = noteFade(vDist);
         if (a < 0.01) discard;
-        float ex = abs(vLoc.x) / ${(W * 0.25).toFixed(4)};
-        float stripe = 0.5 + 0.5 * sin(vDist * 2.2 + uTime * 14.0);
+        float ex = abs(vLoc.x) / ${(W * 0.36).toFixed(4)};
         float on = step(1.5, vFx);
         float br = vFx > 1.5 ? 1.0 : vFx;
-        vec3 c = vCol * (0.35 + smoothstep(0.6, 1.0, ex) * 1.6 + stripe * (0.25 + on * 0.9));
-        gl_FragColor = vec4(c * br, a * (0.5 + on * 0.4) * (br < 0.6 ? 0.6 : 1.0));
+        float rail = smoothstep(0.7, 0.95, ex);   // edge rails
+        float core = smoothstep(0.25, 0.0, ex);   // center line
+        float stripe = smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(vDist * 1.6 - uTime * (on > 0.5 ? 18.0 : 6.0)));
+        // calm inside, bright rails; while held the stripes run fast and the rails glow white
+        vec3 c = vCol * (0.6 + rail * 1.5 + core * 0.3 + stripe * (0.3 + on * 0.25));
+        c += vec3(1.0) * rail * (0.15 + on * 0.35);
+        gl_FragColor = vec4(c * br, a * 0.92 * (br < 0.6 ? 0.6 : 1.0));
       }`);
 
     this.mines = mk(new THREE.OctahedronGeometry(0.36, 0), new THREE.Vector3(1, 1, 1), 160, `
@@ -137,12 +143,12 @@ SP.NoteRenderer = class {
         if (holding) head = 0;
         const len = Math.max(0.01, head - z1);
         const col = dead ? this.grey : this.laneCol[n.lane];
-        if (nh < 160) this._put(this.holds, nh++, x, 0.06, head, 1, 1, len, col, holding ? 2 : dead ? 0.45 : 1);
+        if (nh < 160) this._put(this.holds, nh++, x, 0.07, head, 1, 1, len, col, holding ? 2 : dead ? 0.45 : 1);
         // 머리 (누르는 중이면 판정선에 붙어 있음)
         if (!holding && !(n.done && !dead)) this._put(this.taps, nt++, x, 0.12, head, 1, 1, 1, col, dead ? 0.45 : 1.15);
         else if (holding) this._put(this.taps, nt++, x, 0.12, 0, 1.05, 1.2, 1, col, 1.6);
         // 꼬리
-        this._put(this.taps, nt++, x, 0.1, z1, 0.7, 0.6, 0.5, col, dead ? 0.4 : 0.9);
+        this._put(this.taps, nt++, x, 0.11, z1, 0.95, 0.8, 0.7, col, dead ? 0.4 : 1.15);
       }
       if (nt > 690 || nm > 155 || nn > 60) break;
     }
