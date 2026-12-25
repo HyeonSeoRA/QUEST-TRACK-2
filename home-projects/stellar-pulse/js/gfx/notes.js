@@ -7,12 +7,13 @@ SP.NoteRenderer = class {
     const W = C.LANE_W;
     const boxVert = `
       ${SP.GLSL.bend}
+      ${SP.GLSL.wave}
       attribute float aFx;
       varying vec3 vCol; varying vec3 vLoc; varying float vDist; varying float vFx;
       void main(){
         vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
         vDist = -w.z; vCol = instanceColor; vLoc = position; vFx = aFx;
-        gl_Position = projectionMatrix * viewMatrix * vec4(bend(w.xyz), 1.0);
+        gl_Position = projectionMatrix * viewMatrix * vec4(bend(wave(w.xyz)), 1.0);
       }`;
     const boxFrag = `
       ${SP.GLSL.fade}

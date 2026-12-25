@@ -16,15 +16,30 @@ SP.Post = class {
         uFlashCol: { value: new THREE.Color(1, 1, 1) },
         uDim: { value: 0 },
         uDanger: { value: 0 },
+        uInvert: { value: 0 },
+        uMirror: { value: 0 },
+        uBlack: { value: 0 },
+        uBeat: { value: 0 },
+        uError: { value: 0 },
         uRes: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: `
-        uniform sampler2D tDiffuse; uniform float uTime, uAberr, uGlitch, uFlash, uDim, uDanger; uniform vec3 uFlashCol; uniform vec2 uRes;
+        uniform sampler2D tDiffuse; uniform float uTime, uAberr, uGlitch, uFlash, uDim, uDanger, uInvert, uMirror, uBlack, uBeat, uError; uniform vec3 uFlashCol; uniform vec2 uRes;
         varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){
           vec2 uv = vUv;
+          // MIRROR: whole screen flipped left-right
+          if (uMirror > 0.5) uv.x = 1.0 - uv.x;
+          // ERROR: screen tears into shifted blocks
+          if (uError > 0.0) {
+            float tk = floor(uTime * 12.0);
+            vec2 blk = floor(uv * vec2(6.0, 14.0));
+            float rb = h(blk + tk);
+            if (rb < 0.16 * uError) uv.x += (h(blk.yx + tk) - 0.5) * 0.18;
+            if (rb > 1.0 - 0.05 * uError) uv.y += (h(blk + tk * 1.7) - 0.5) * 0.06;
+          }
           // 글리치: 가로 띠가 옆으로 밀림
           if (uGlitch > 0.0) {
             float band = floor(uv.y * 24.0 + floor(uTime * 30.0));
@@ -46,8 +61,14 @@ SP.Post = class {
           col = mix(col, vec3(1.0, 0.05, 0.2) * length(col) * 0.6, uDanger * (1.0 - v) * 0.9);
           col += uFlashCol * uFlash;
           col *= 1.0 - uDim;
+          // BLACKOUT: lights go out, only flashing on each beat
+          col *= mix(1.0, 0.05 + 0.95 * uBeat, uBlack);
           // 부드러운 톤 매핑
           col = col / (1.0 + col * 0.18);
+          // ERROR: colours inverted (plus a red/cyan cast)
+          vec3 inv = (vec3(1.0) - clamp(col, 0.0, 1.0)) * vec3(0.9, 0.93, 1.0);
+          col = mix(col, inv, uInvert);
+          if (uError > 0.0) { float sl = step(0.5, fract(uv.y * 90.0 + uTime * 7.0)); col.r += sl * 0.06 * uError; col.gb *= 1.0 - sl * 0.05 * uError; }
           gl_FragColor = vec4(col, 1.0);
         }`,
     });

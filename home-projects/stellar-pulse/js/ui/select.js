@@ -15,7 +15,7 @@ SP.select = (() => {
   };
   function isLocked(song) {
     const i = SP.SONGS.indexOf(song);
-    if (i <= 0 || UNLOCK_ALL) return false;
+    if (i <= 0 || UNLOCK_ALL || cleared(song)) return false;
     return !cleared(SP.SONGS[i - 1]);
   }
   const lockText = (song) => {
@@ -133,7 +133,7 @@ SP.select = (() => {
         <div><b>${ch.holds}</b><span>HOLDS</span></div>
         <div><b>${ch.mines}</b><span>MINES</span></div>
         <div><b>${ch.peak}</b><span>PEAK NPS</span></div>
-        <div><b>${ch.timeline.flips.length + ch.timeline.warns.filter((w) => w.kind !== 'flip').length}</b><span>GIMMICKS</span></div>`;
+        <div><b>${ch.timeline.gimmickCount}</b><span>GIMMICKS</span></div>`;
       const rec = SP.store.rec(s.id, d.id);
       if (rec && rec.plays) {
         const rk = C.rankOf(rec.score);

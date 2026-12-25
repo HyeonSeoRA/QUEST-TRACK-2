@@ -9,6 +9,9 @@ SP.timeline = (() => {
     const flips = [];
     const warns = [];
     const secFx = [];
+    // 구간 기믹: 화면 오류(색 반전), 좌우 거울, 정전
+    const gims = { error: [], mirror: [], blackout: [] };
+    const GIM_MIN = { error: 1, mirror: 2, blackout: 2 };
 
     comp.sections.forEach((sec) => {
       const fx = sec.fx || {};
@@ -19,12 +22,21 @@ SP.timeline = (() => {
         speeds.push({ t: barT(sec, bar), mult: m });
       });
       if (lv >= 3) (fx.flip || []).forEach(([bar, len]) => flips.push({ t0: barT(sec, bar), t1: barT(sec, bar + len) }));
+      for (const k in gims) {
+        if (lv < GIM_MIN[k]) continue;
+        (fx[k] || []).forEach(([bar, len]) => {
+          // NORMAL 의 화면 오류는 짧게 (최대 1마디)
+          const L = k === 'error' && lv === 1 ? Math.min(len, 1) : len;
+          gims[k].push({ t0: barT(sec, bar), t1: barT(sec, bar + L) });
+        });
+      }
       secFx.push({
         t0: sec.t0, t1: sec.t1,
         roll: (fx.roll || 0) * (lv === 1 ? 0.4 : lv === 2 ? 0.8 : 1),
         bend: (fx.bend || [0, 0]).map((v) => v * (lv === 1 ? 0.5 : lv === 2 ? 0.85 : 1)),
         spin: lv >= 2 && fx.spin ? fx.spin * 4 * spb : 0,
         dark: lv >= 3 && !!fx.dark,
+        wave: lv >= 2 && fx.wave ? fx.wave * (lv === 2 ? 0.6 : 1) : 0,
         type: sec.type,
       });
     });
@@ -41,6 +53,11 @@ SP.timeline = (() => {
     }
     flips.forEach((f) => warns.push({ t: f.t0 - 2 * spb, text: '⟲ FLIP', kind: 'flip' }));
     secFx.forEach((s) => { if (s.spin) warns.push({ t: s.t0 - 2 * spb, text: '◎ SPIN', kind: 'spin' }); });
+    secFx.forEach((s, i) => { if (s.wave && !(secFx[i - 1] && secFx[i - 1].wave)) warns.push({ t: s.t0 - 2 * spb, text: '∿ WAVE', kind: 'wave' }); });
+    gims.mirror.forEach((g) => warns.push({ t: g.t0 - 2 * spb, text: '⇋ MIRROR', kind: 'mirror' }));
+    gims.blackout.forEach((g) => warns.push({ t: g.t0 - 2 * spb, text: '◐ BLACKOUT', kind: 'blackout' }));
+    // 화면 오류는 경고 없이 갑자기 와요 (그래서 '오류')
+    const gimmickCount = warns.length + gims.error.length;
     warns.sort((a, b) => a.t - b.t);
 
     function seg(t) {
@@ -65,9 +82,10 @@ SP.timeline = (() => {
       for (const f of flips) if (t >= f.t0 && t < f.t1) flip = 1;
       let spin = 0;
       if (s.spin && t >= s.t0) spin = Math.min(1, (t - s.t0) / s.spin) * Math.PI * 2;
-      return { roll, bendX, bendY, flip, spin, dark: s.dark, type: s.type };
+      const inG = (k) => { for (const g of gims[k]) if (t >= g.t0 && t < g.t1) return 1; return 0; };
+      return { roll, bendX, bendY, flip, spin, dark: s.dark, type: s.type, wave: s.wave, error: inG('error'), mirror: inG('mirror'), blackout: inG('blackout'), beat };
     }
-    return { speeds, posAt, speedAt, view, warns, flips, secFx };
+    return { speeds, posAt, speedAt, view, warns, flips, secFx, gims, gimmickCount };
   }
   return { build };
 })();

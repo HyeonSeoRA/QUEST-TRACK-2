@@ -132,6 +132,7 @@ SP.play = (() => {
     start(songIdx, diffIdx);
   }
   function quit() {
+    SP.hud.errorFx(false);
     SP.audio.stop();
     SP.ui.hide('pause');
     S = null;
@@ -151,6 +152,7 @@ SP.play = (() => {
     res.isNew = sub.isNew; res.prev = sub.prev;
     if (/[?&]auto/.test(location.search)) console.log('RESULT', JSON.stringify({ score: res.score, acc: res.acc, counts: res.counts, maxCombo: res.maxCombo, failed }));
     S = null;
+    SP.hud.errorFx(false);
     SP.result.show(res);
   }
 
@@ -221,6 +223,7 @@ SP.play = (() => {
     while (lo <= hi) { const m = (lo + hi) >> 1; if (ks[m] <= t) { last = ks[m]; lo = m + 1; } else hi = m - 1; }
     const pulse = Math.exp(-(t - last) * 7);
     SP.hud.update(S, t);
+    SP.hud.errorFx(!!view.error && S.state !== 'paused', performance.now());
     return {
       mode: 'play', time, travel: S.travel, scroll: curPos * S.k, pulse,
       held: S.held.map((h, l) => h || !!J.active[l]), spectrum: SP.audio.spectrum(),

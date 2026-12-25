@@ -9,6 +9,7 @@ SP.U = {
   uHidden: { value: 0 },     // 이 거리보다 가까운 노트는 안 보임
   uScroll: { value: 0 },
   uPulse: { value: 0 },      // 킥 박자에 맞춰 0→1
+  uWave: { value: 0 },       // WAVE 기믹: 노트가 물결치는 세기
   uColA: { value: new THREE.Color('#2ef2ff') },
   uColB: { value: new THREE.Color('#6a5bff') },
   uColC: { value: new THREE.Color('#0a1640') },
@@ -22,6 +23,14 @@ SP.GLSL = {
       float k = d * d;
       p.x += uBendX * k * 30.0;
       p.y += uBendY * k * 20.0;
+      return p;
+    }`,
+  // WAVE: far notes swing left-right, settle back to their lane near the judge line
+  wave: /* glsl */`
+    uniform float uWave, uTime;
+    vec3 wave(vec3 p) {
+      float d = max(-p.z, 0.0);
+      p.x += uWave * sin(d * 0.11 - uTime * 2.6) * smoothstep(3.0, 22.0, d) * 1.7;
       return p;
     }`,
   fade: /* glsl */`

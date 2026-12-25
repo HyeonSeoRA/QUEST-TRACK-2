@@ -1,7 +1,7 @@
 // 3D 세계를 묶는 곳: 렌더러·카메라·장면과 매 프레임 갱신
 SP.world = (() => {
   let renderer, scene, camera, post, space, track, notes, parts;
-  const v = { roll: 0, bendX: 0, bendY: 0, flip: 0, spin: 0, shake: 0, menu: 1 };
+  const v = { roll: 0, bendX: 0, bendY: 0, flip: 0, spin: 0, shake: 0, menu: 1, error: 0, mirror: 0, blackout: 0 };
   const look = new THREE.Vector3();
   let W = 1, H = 1;
 
@@ -54,6 +54,8 @@ SP.world = (() => {
     v.menu = d(v.menu, s.mode === 'menu' ? 1 : 0, 2.5, dt);
     U.uBendX.value = v.bendX;
     U.uBendY.value = v.bendY;
+    U.uWave.value = d(U.uWave.value, tv.wave || 0, 1.5, dt);
+    gimmicks(dt, tv);
 
     // 카메라
     const m = v.menu;
@@ -83,6 +85,23 @@ SP.world = (() => {
     post.final.uniforms.uDim.value = s.dim || 0;
     post.final.uniforms.uDanger.value = d(post.final.uniforms.uDanger.value, s.danger || 0, 4, dt);
     post.render(dt, SP.store.settings.bloom);
+  }
+
+  // 화면 기믹: 오류(색 반전·찢어짐), 거울, 정전. 켜지고 꺼질 때 글리치가 터져요
+  function gimmicks(dt, tv) {
+    const u = post.final.uniforms;
+    const err = tv.error ? 1 : 0, mir = tv.mirror ? 1 : 0, blk = tv.blackout ? 1 : 0;
+    if (err !== v.error) { post.glitch(1.4); post.flash(0.25, err ? '#ff2050' : '#7ff9ff'); v.error = err; }
+    if (mir !== v.mirror) { post.glitch(1.0); v.mirror = mir; }
+    if (blk !== v.blackout) { post.glitch(0.6); v.blackout = blk; }
+    // 오류 중에는 가끔 반전이 풀렸다 걸렸다 깜빡여요
+    u.uInvert.value = err ? (Math.random() < 0.07 ? 0 : 1) : 0;
+    u.uError.value = SP.util.damp(u.uError.value, err, 6, dt);
+    if (err && Math.random() < dt * 3) post.glitch(0.45);
+    u.uMirror.value = mir;
+    u.uBlack.value = SP.util.damp(u.uBlack.value, blk, 6, dt);
+    const ph = tv.beat != null ? tv.beat - Math.floor(tv.beat) : 0;
+    u.uBeat.value = Math.exp(-ph * 4.5);
   }
 
   const laneX = (l) => (l - 1.5) * SP.config.LANE_W;
@@ -117,7 +136,7 @@ SP.world = (() => {
     if (SP.store.settings.shake) v.shake = 1;
   }
   function fail() { post.glitch(1.5); post.flash(0.5, '#ff2050'); v.shake = 1.4; }
-  function reset() { notes.reset(); v.spin = 0; v.flip = 0; }
+  function reset() { notes.reset(); v.spin = 0; v.flip = 0; SP.U.uWave.value = 0; }
 
   return {
     init, resize, frame, setPalette, hit, holdSpark, miss, mine, fail, reset,

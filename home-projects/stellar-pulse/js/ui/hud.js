@@ -9,7 +9,7 @@ SP.hud = (() => {
     els = {
       title: $('#hudTitle'), diff: $('#hudDiff'), score: $('#hudScore'), acc: $('#hudAcc'), prog: $('#hudProg'),
       gauge: $('#gaugeFill'), gaugeLbl: $('#gaugeLbl'), judge: $('#judge'), fs: $('#fastslow'), combo: $('#combo'),
-      comboNum: $('#comboNum'), warn: $('#warn'), center: $('#centerMsg'), keys: $('#keysHint'), root: $('#scr-play'),
+      comboNum: $('#comboNum'), warn: $('#warn'), errFx: $('#errFx'), center: $('#centerMsg'), keys: $('#keysHint'), root: $('#scr-play'),
     };
     return els;
   }
@@ -23,6 +23,7 @@ SP.hud = (() => {
     e.combo.classList.remove('show');
     e.warn.className = 'warn';
     e.center.className = 'center-msg';
+    errorFx(false);
     shownScore = 0;
     const mods = Object.keys(S.mods).filter((k) => S.mods[k]).map((k) => SP.config.MODS.find((m) => m.id === k)).filter(Boolean).map((m) => m.name);
     const keys = SP.store.settings.keys.map(SP.input.keyName).join(' ');
@@ -74,6 +75,28 @@ SP.hud = (() => {
     clearTimeout(warnTimer);
     warnTimer = setTimeout(() => { e.warn.className = 'warn'; }, 1500);
   }
+  // 화면 오류 기믹 중에 화면 가장자리에 가짜 오류 글자가 번쩍여요 (판정선 가운데는 비워 둠)
+  const ERR_TXT = ['ERR 0x7F3A  PULSE DESYNC', 'SIGNAL CORRUPTED', '!! BUFFER OVERFLOW !!', 'NO CARRIER', '404  STAR NOT FOUND',
+    'SEGFAULT @ 0xDEAD', 'CHECKSUM FAIL', 'SYNC LOST  RETRYING…', '▓▒░ DATA ROT ░▒▓', 'UNKNOWN SOURCE', 'FATAL: BEAT UNDERRUN', '?!?!?!?!'];
+  let errOn = false, errNext = 0;
+  function errorFx(on, now) {
+    const e = E();
+    if (!on) { if (errOn) { e.errFx.innerHTML = ''; e.errFx.classList.remove('on'); errOn = false; } return; }
+    if (!errOn) { errOn = true; e.errFx.classList.add('on'); errNext = 0; }
+    if (now < errNext) return;
+    errNext = now + 90 + Math.random() * 120;
+    let html = '';
+    const n = 3 + (Math.random() * 4 | 0);
+    for (let i = 0; i < n; i++) {
+      const left = Math.random() < 0.5;
+      const x = left ? 2 + Math.random() * 18 : 64 + Math.random() * 18;
+      const y = 14 + Math.random() * 72;
+      const txt = ERR_TXT[Math.random() * ERR_TXT.length | 0];
+      html += `<span style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;font-size:${(11 + Math.random() * 12).toFixed(0)}px">${txt}</span>`;
+    }
+    if (Math.random() < 0.35) html += '<b>SYSTEM ERROR</b>';
+    e.errFx.innerHTML = html;
+  }
   function center(text, ms, cls) {
     const e = E();
     e.center.textContent = text;
@@ -95,5 +118,5 @@ SP.hud = (() => {
     const p = Math.max(0, Math.min(1, t / S.lastNoteT));
     e.prog.style.width = (p * 100).toFixed(2) + '%';
   }
-  return { begin, judge, mine, warn, center, update };
+  return { begin, judge, mine, warn, center, update, errorFx };
 })();
