@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 방 한 방 던전</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="640" height="360"></canvas>
+  <div id="ui">
+    <div id="hud" class="hide">
+      <div id="hudL">
+        <div id="jobTag"><i></i><b></b></div>
+        <div id="hearts"></div>
+        <div id="wallet">
+          <div class="pill"><span class="ico coin"></span><b id="coinN">0</b></div>
+          <div class="pill"><span class="ico gem"></span><b id="gemN">0</b></div>
+        </div>
+        <div id="dash" class="ready"><kbd>Shift</kbd><div class="dbar"><i id="dashFill"></i></div><span>대쉬</span></div>
+      </div>
+      <div id="roomInfo"><small id="zoneN"></small><span id="roomN">방 1</span><small id="bestN"></small></div>
+      <div id="remain"></div>
+      <div id="bossBar" class="hide"><span id="bossName"></span><div class="bb"><i id="bossFill"></i></div></div>
+    </div>
+    <div id="skillbar" class="hide"></div>
+    <div id="prompt" class="hide"><kbd>E</kbd><span></span></div>
+    <div id="toast"></div>
+    <div id="hint" class="hide"></div>
+    <div id="banner"><i class="ln"></i><h2></h2><p></p><i class="ln"></i></div>
+
+    <section id="scrLoad" class="screen on">
+      <div class="center">
+        <h1 class="logo">한 방 한 방 던전</h1>
+        <div class="bar"><i id="loadBar"></i></div>
+        <p class="muted" id="loadTxt">던전을 여는 중…</p>
+      </div>
+    </section>
+
+    <section id="scrTitle" class="screen">
+      <div class="shade"></div>
+      <div class="titleBox">
+        <div class="orn"><i></i><b></b><i></i></div>
+        <p class="eyebrow">ONE HIT DUNGEON</p>
+        <h1 class="logo big"><span>한 방 한 방</span><span class="l2">던전</span></h1>
+        <p class="tag">베고, 모으고, 다음 문으로.</p>
+        <div class="menu">
+          <button id="btnStart" class="mi focus">마을로 들어가기 <kbd>Enter</kbd></button>
+          <button id="btnHow" class="mi">조작법</button>
+          <button id="btnReset" class="mi small hide">저장 지우고 처음부터</button>
+        </div>
+        <p class="rec" id="recTxt"></p>
+      </div>
+      <p class="foot"><kbd>A</kbd><kbd>D</kbd> 이동 · <kbd>Space</kbd> 점프 · <kbd>클릭</kbd> 공격 · <kbd>Shift</kbd> 대쉬 · <kbd>Q</kbd><kbd>E</kbd> 스킬 · <kbd>R</kbd> 회복약</p>
+      <div class="how card hide" id="how">
+        <h3>조작법</h3>
+        <table>
+          <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>이동 (걸어가는 방향을 봐요)</td></tr>
+          <tr><td><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd></td><td>점프 (길게 누르면 높이)</td></tr>
+          <tr><td><kbd>마우스 왼쪽</kbd></td><td>공격 (누르고 있으면 계속 · 연달아 2연타)</td></tr>
+          <tr><td><kbd>Shift</kbd></td><td>대쉬 — 움직이는 동안 무적, 적과 불꽃을 통과해요</td></tr>
+          <tr><td><kbd>Q</kbd> / 마우스 오른쪽, <kbd>E</kbd></td><td>직업 스킬 1, 2 (기사 계열은 Q 를 누르고 있으면 방패 막기)</td></tr>
+          <tr><td><kbd>E</kbd> (마을)</td><td>사람·건물과 이야기하기</td></tr>
+          <tr><td><kbd>R</kbd></td><td>회복약 사용 (체력 2칸)</td></tr>
+          <tr><td><kbd>↓</kbd> + 점프</td><td>발판 아래로 내려가기</td></tr>
+          <tr><td><kbd>Esc</kbd> / <kbd>P</kbd></td><td>일시정지</td></tr>
+          <tr><td><kbd>M</kbd> · <kbd>F</kbd></td><td>소리 · 전체 화면</td></tr>
+        </table>
+        <p class="muted">게임패드도 돼요 (A 점프 · X 공격 · LB 대쉬). 키보드 <kbd>J</kbd> 로도 공격해요.</p>
+        <button id="btnHowClose" class="mi small">닫기</button>
+      </div>
+    </section>
+
+    <section id="scrPanel" class="screen">
+      <div class="shade dark"></div>
+      <div id="panel" class="card">
+        <header><div><h2 id="pTitle"></h2><p id="pSub"></p></div><div id="pGold" class="pill"></div></header>
+        <div id="pBody"></div>
+        <p id="pMsg"></p>
+        <footer id="pFoot"></footer>
+      </div>
+    </section>
+
+    <section id="scrPause" class="screen">
+      <div class="shade dark"></div>
+      <div class="center card pad">
+        <h2 class="big2">일시정지</h2>
+        <div class="menu">
+          <button id="btnResume" class="mi focus">계속하기 <kbd>Esc</kbd></button>
+          <button id="btnPauseTown" class="mi">마을로 돌아가기</button>
+          <button id="btnQuit" class="mi">타이틀로</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrOver" class="screen">
+      <div class="shade dark red"></div>
+      <div class="center card pad">
+        <h2 class="big2 red">쓰러졌다</h2>
+        <div class="stats" id="overStats"></div>
+        <p class="newbest hide" id="newBest">새 기록!</p>
+        <div class="menu">
+          <button id="btnRetry" class="mi focus">다시 도전 <kbd>Enter</kbd></button>
+          <button id="btnOverTown" class="mi">마을로 돌아가기</button>
+          <button id="btnTitle" class="mi">타이틀로</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="err" class="hide"></div>
+</div>
+
+<script src="js/manifest.js"></script>
+<script src="js/util.js"></script>
+<script src="js/pixelart.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/jobs.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/enemies2.js"></script>
+<script src="js/town.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
