@@ -66,6 +66,7 @@ SP.play = (() => {
     SP.ui.show('play');
     SP.audio.resume();
     SP.audio.play(buffer, C.LEAD_IN, 0);
+    SP.audio.scheduleFx(chart.timeline.audioFx, comp.spb, 0);
   }
 
   function onJudge(j, note, delta, lane, isTail) {
@@ -121,6 +122,7 @@ SP.play = (() => {
     SP.audio.resume();
     if (from < 0) SP.audio.play(S.buffer, -from + 0.05, 0);
     else SP.audio.play(S.buffer, 0.05, from);
+    SP.audio.scheduleFx(S.chart.timeline.audioFx, S.comp.spb, Math.max(0, from));
     SP.hud.center('RESUME', 900);
   }
   function retry() {

@@ -25,9 +25,12 @@ SP.timeline = (() => {
       for (const k in gims) {
         if (lv < GIM_MIN[k]) continue;
         (fx[k] || []).forEach(([bar, len]) => {
-          // NORMAL 의 화면 오류는 짧게 (최대 1마디)
-          const L = k === 'error' && lv === 1 ? Math.min(len, 1) : len;
-          gims[k].push({ t0: barT(sec, bar), t1: barT(sec, bar + L) });
+          const end = barT(sec, bar + len);
+          let t0 = barT(sec, bar);
+          // NORMAL 의 화면 오류는 빌드업 마지막 2박만, HARD 의 거울·정전은 절반 길이(앞부분)만
+          if (k === 'error' && lv === 1) t0 = Math.max(t0, end - 2 * spb);
+          const t1 = lv === 2 && k !== 'error' ? t0 + Math.max(2, len / 2) * 4 * spb : end;
+          gims[k].push({ t0, t1 });
         });
       }
       secFx.push({
@@ -58,6 +61,15 @@ SP.timeline = (() => {
     gims.blackout.forEach((g) => warns.push({ t: g.t0 - 2 * spb, text: '◐ BLACKOUT', kind: 'blackout' }));
     // 화면 오류는 경고 없이 갑자기 와요 (그래서 '오류')
     const gimmickCount = warns.length + gims.error.length;
+    // 뒤집히는 순간(시작·끝)마다 음악이 1박 동안 셧다운 → 다음 박에 재부팅. 그 1박은 노트를 비워요.
+    const shuts = [];
+    flips.forEach((f) => { shuts.push(f.t0); shuts.push(f.t1); });
+    const quiet = shuts.map((e) => ({ t0: e - spb, t1: e }));
+    // 음악 효과 목록 (engine.js 가 곡 시간에 맞춰 예약해요)
+    const audioFx = [];
+    shuts.forEach((e) => audioFx.push({ kind: 'shut', t0: e - spb, t1: e }));
+    for (const k in gims) gims[k].forEach((g) => audioFx.push({ kind: k, t0: g.t0, t1: g.t1 }));
+    secFx.forEach((s) => { if (s.wave) audioFx.push({ kind: 'wave', t0: s.t0, t1: s.t1, amt: s.wave }); });
     warns.sort((a, b) => a.t - b.t);
 
     function seg(t) {
@@ -78,14 +90,18 @@ SP.timeline = (() => {
       const ph = Math.sin(beat * Math.PI / 16);
       const bendX = s.bend[0] * ph;
       const bendY = s.bend[1] * Math.cos(beat * Math.PI / 16);
+      // 화면이 꺼진 사이(재부팅 직전)에 미리 뒤집어 둬요
+      const tf = t + 0.35 * spb;
       let flip = 0;
-      for (const f of flips) if (t >= f.t0 && t < f.t1) flip = 1;
+      for (const f of flips) if (tf >= f.t0 && tf < f.t1) flip = 1;
+      let shut = 0;
+      for (const q of quiet) if (t >= q.t0 && t < q.t1) shut = Math.min(1, (t - q.t0) / (0.6 * spb));
       let spin = 0;
       if (s.spin && t >= s.t0) spin = Math.min(1, (t - s.t0) / s.spin) * Math.PI * 2;
       const inG = (k) => { for (const g of gims[k]) if (t >= g.t0 && t < g.t1) return 1; return 0; };
-      return { roll, bendX, bendY, flip, spin, dark: s.dark, type: s.type, wave: s.wave, error: inG('error'), mirror: inG('mirror'), blackout: inG('blackout'), beat };
+      return { roll, bendX, bendY, flip, spin, dark: s.dark, type: s.type, wave: s.wave, error: inG('error'), mirror: inG('mirror'), blackout: inG('blackout'), beat, shut };
     }
-    return { speeds, posAt, speedAt, view, warns, flips, secFx, gims, gimmickCount };
+    return { speeds, posAt, speedAt, view, warns, flips, secFx, gims, gimmickCount, quiet, audioFx, spb };
   }
   return { build };
 })();

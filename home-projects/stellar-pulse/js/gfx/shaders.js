@@ -10,6 +10,7 @@ SP.U = {
   uScroll: { value: 0 },
   uPulse: { value: 0 },      // 킥 박자에 맞춰 0→1
   uWave: { value: 0 },       // WAVE 기믹: 노트가 물결치는 세기
+  uWaveBeat: { value: 0 },   // 지금 몇 번째 박인지 (물결을 박자에 맞추려고)
   uColA: { value: new THREE.Color('#2ef2ff') },
   uColB: { value: new THREE.Color('#6a5bff') },
   uColC: { value: new THREE.Color('#0a1640') },
@@ -27,10 +28,11 @@ SP.GLSL = {
     }`,
   // WAVE: far notes swing left-right, settle back to their lane near the judge line
   wave: /* glsl */`
-    uniform float uWave, uTime;
+    uniform float uWave, uWaveBeat;
     vec3 wave(vec3 p) {
       float d = max(-p.z, 0.0);
-      p.x += uWave * sin(d * 0.11 - uTime * 2.6) * smoothstep(3.0, 22.0, d) * 1.7;
+      // swings once every 2 beats, in time with the music's left-right sway
+      p.x += uWave * sin(d * 0.09 - uWaveBeat * 3.14159) * smoothstep(4.0, 24.0, d) * 1.3;
       return p;
     }`,
   fade: /* glsl */`

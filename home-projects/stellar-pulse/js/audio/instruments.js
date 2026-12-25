@@ -62,5 +62,26 @@ SP.instruments = (() => {
     const g = env(ctx, t, 0.001, 0.6 * v, 0.05);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.08);
   };
+  // 셧다운: 전원이 꺼지는 '우우웅↓' (arg = 1박 길이)
+  S.powerDown = (ctx, out, t, v, spb) => {
+    const d = (spb || 0.45) * 0.7;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(28, t + d);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(150, t + d);
+    const g = env(ctx, t, 0.005, 0.28 * v, d);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.1);
+  };
+  // 재부팅: 짧은 '찌직' + 위로 올라가는 소리
+  S.powerUp = (ctx, out, t, v) => {
+    const n = noise(ctx);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+    const ng = env(ctx, t, 0.001, 0.35 * v, 0.06);
+    n.connect(hp); hp.connect(ng); ng.connect(out); n.start(t); n.stop(t + 0.1);
+    const o = ctx.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(1760, t + 0.12);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
+    const g = env(ctx, t, 0.002, 0.12 * v, 0.14);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
+  };
   return { S, noise };
 })();

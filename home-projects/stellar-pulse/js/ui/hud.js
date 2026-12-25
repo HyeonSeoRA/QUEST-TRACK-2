@@ -86,7 +86,7 @@ SP.hud = (() => {
     if (now < errNext) return;
     errNext = now + 90 + Math.random() * 120;
     let html = '';
-    const n = 3 + (Math.random() * 4 | 0);
+    const n = 2 + (Math.random() * 3 | 0);
     for (let i = 0; i < n; i++) {
       const left = Math.random() < 0.5;
       const x = left ? 2 + Math.random() * 18 : 64 + Math.random() * 18;

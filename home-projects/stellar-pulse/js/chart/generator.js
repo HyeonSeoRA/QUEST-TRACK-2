@@ -157,6 +157,19 @@ SP.chart = (() => {
       }
     }
 
+    // 음악이 셧다운되는 1박(화면이 뒤집힐 때)에는 노트를 비워요. 걸치는 롱노트는 그 전에 끝나게 잘라요.
+    const timeline = SP.timeline.build(comp, diffIdx);
+    for (const q of timeline.quiet) {
+      for (let i = notes.length - 1; i >= 0; i--) {
+        const n = notes[i];
+        if (n.t > q.t0 - 0.02 && n.t < q.t1 - 0.02) { notes.splice(i, 1); continue; }
+        if (n.type === 'hold' && n.t <= q.t0 - 0.02 && n.end > q.t0) {
+          n.end = q.t0 - 0.03;
+          if (n.end - n.t < 0.25) { n.type = 'tap'; delete n.end; delete n.endB; }
+          else n.endB = n.end / spb;
+        }
+      }
+    }
     notes.sort((a, b) => a.t - b.t || a.lane - b.lane);
     notes.forEach((n, i) => { n.id = i; });
     let units = 0;
@@ -165,7 +178,6 @@ SP.chart = (() => {
     const ts = notes.filter((n) => n.type !== 'mine').map((n) => n.t);
     let peak = 0, j = 0;
     for (let i = 0; i < ts.length; i++) { while (ts[i] - ts[j] > 1) j++; peak = Math.max(peak, i - j + 1); }
-    const timeline = SP.timeline.build(comp, diffIdx);
     const kicks = comp.events.filter((e) => e.inst === 'kick').map((e) => e.b * spb);
     const crashes = comp.events.filter((e) => e.inst === 'crash' || e.inst === 'impact').map((e) => e.b * spb);
     return {

@@ -1,7 +1,7 @@
 // 3D 세계를 묶는 곳: 렌더러·카메라·장면과 매 프레임 갱신
 SP.world = (() => {
   let renderer, scene, camera, post, space, track, notes, parts;
-  const v = { roll: 0, bendX: 0, bendY: 0, flip: 0, spin: 0, shake: 0, menu: 1, error: 0, mirror: 0, blackout: 0 };
+  const v = { roll: 0, bendX: 0, bendY: 0, flip: 0, spin: 0, shake: 0, menu: 1, error: 0, mirror: 0, blackout: 0, shut: 0, half: -1 };
   const look = new THREE.Vector3();
   let W = 1, H = 1;
 
@@ -48,13 +48,15 @@ SP.world = (() => {
     v.roll = d(v.roll, tv.roll, 3, dt);
     v.bendX = d(v.bendX, tv.bendX, 2, dt);
     v.bendY = d(v.bendY, tv.bendY, 2, dt);
-    v.flip = d(v.flip, tv.flip, 7, dt);
+    // 셧다운으로 화면이 꺼진 사이에는 바로 뒤집어요 (돌아가는 모습이 안 보이게)
+    v.flip = (tv.shut || 0) > 0.7 ? tv.flip : d(v.flip, tv.flip, 7, dt);
     v.spin = tv.spin ? tv.spin : d(v.spin, 0, 4, dt);
     if (!tv.spin && Math.abs(v.spin) < 0.001) v.spin = 0;
     v.menu = d(v.menu, s.mode === 'menu' ? 1 : 0, 2.5, dt);
     U.uBendX.value = v.bendX;
     U.uBendY.value = v.bendY;
     U.uWave.value = d(U.uWave.value, tv.wave || 0, 1.5, dt);
+    U.uWaveBeat.value = tv.beat || 0;
     gimmicks(dt, tv);
 
     // 카메라
@@ -94,10 +96,19 @@ SP.world = (() => {
     if (err !== v.error) { post.glitch(1.4); post.flash(0.25, err ? '#ff2050' : '#7ff9ff'); v.error = err; }
     if (mir !== v.mirror) { post.glitch(1.0); v.mirror = mir; }
     if (blk !== v.blackout) { post.glitch(0.6); v.blackout = blk; }
-    // 오류 중에는 가끔 반전이 풀렸다 걸렸다 깜빡여요
-    u.uInvert.value = err ? (Math.random() < 0.07 ? 0 : 1) : 0;
+    // 오류 중에는 반 박마다(음악의 지글거림에 맞춰) 글리치가 튀고, 4번째 16분음표마다 반전이 잠깐 풀려요
+    const beat = tv.beat || 0;
+    const q = Math.floor(beat * 4);
+    u.uInvert.value = err ? (q % 4 === 3 ? 0 : 1) : 0;
     u.uError.value = SP.util.damp(u.uError.value, err, 6, dt);
-    if (err && Math.random() < dt * 3) post.glitch(0.45);
+    const half = Math.floor(beat * 2);
+    if (err && half !== v.half) post.glitch(0.4);
+    v.half = half;
+    // 셧다운: 음악과 함께 화면이 꺼졌다가, 다음 박에 '재부팅'
+    const sh = tv.shut || 0;
+    if (v.shut > 0.5 && sh === 0) { post.glitch(1.6); post.flash(0.35, '#ffffff'); if (SP.store.settings.shake) v.shake = 0.8; }
+    v.shut = sh;
+    u.uShut.value = sh;
     u.uMirror.value = mir;
     u.uBlack.value = SP.util.damp(u.uBlack.value, blk, 6, dt);
     const ph = tv.beat != null ? tv.beat - Math.floor(tv.beat) : 0;
