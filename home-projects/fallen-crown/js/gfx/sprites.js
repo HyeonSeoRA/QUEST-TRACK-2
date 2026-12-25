@@ -16,6 +16,61 @@ const SPR = {
       death: ['death.png', 154, 105, 7, 10, false],
     },
   },
+  // ── 직업 캐릭터 (모두 오른쪽을 봐요). attack3 가 없는 그림은 다른 공격 그림을 한 번 더 써요 ──
+  paladin: {
+    folder: 'paladin', ax: 96, ay: 114,
+    anims: {
+      idle: ['idle.png', 180, 180, 11, 10, true], run: ['run.png', 180, 180, 8, 14, true],
+      jump: ['jump.png', 180, 180, 3, 10, true], fall: ['fall.png', 180, 180, 3, 10, true],
+      attack1: ['attack1.png', 180, 180, 7, 14, false], attack2: ['attack2.png', 180, 180, 7, 14, false],
+      attack3: ['attack2.png', 180, 180, 7, 14, false], hit: ['take_hit.png', 180, 180, 4, 12, false],
+      death: ['death.png', 180, 180, 11, 10, false],
+    },
+  },
+  samurai: {
+    folder: 'samurai', ax: 95, ay: 122,
+    anims: {
+      idle: ['idle.png', 200, 200, 8, 10, true], run: ['run.png', 200, 200, 8, 14, true],
+      jump: ['jump.png', 200, 200, 2, 8, true], fall: ['fall.png', 200, 200, 2, 8, true],
+      attack1: ['attack1.png', 200, 200, 6, 14, false], attack2: ['attack2.png', 200, 200, 6, 14, false],
+      attack3: ['attack1.png', 200, 200, 6, 14, false], hit: ['take_hit.png', 200, 200, 4, 12, false],
+      death: ['death.png', 200, 200, 6, 10, false],
+    },
+  },
+  duelist: {
+    folder: 'duelist', ax: 68, ay: 82,
+    anims: {
+      idle: ['idle.png', 126, 126, 10, 10, true], run: ['run.png', 126, 126, 8, 14, true],
+      jump: ['going_up.png', 126, 126, 3, 10, true], fall: ['going_down.png', 126, 126, 3, 10, true],
+      attack1: ['attack1.png', 126, 126, 7, 14, false], attack2: ['attack2.png', 126, 126, 6, 14, false],
+      attack3: ['attack3.png', 126, 126, 9, 14, false], hit: ['take_hit.png', 126, 126, 3, 12, false],
+      death: ['death.png', 126, 126, 11, 10, false],
+    },
+  },
+  huntress: {
+    folder: 'huntress', ax: 77, ay: 97,
+    anims: {
+      idle: ['idle.png', 150, 150, 8, 10, true], run: ['run.png', 150, 150, 8, 14, true],
+      jump: ['jump.png', 150, 150, 2, 8, true], fall: ['fall.png', 150, 150, 2, 8, true],
+      attack1: ['attack1.png', 150, 150, 5, 14, false], attack2: ['attack2.png', 150, 150, 5, 14, false],
+      attack3: ['attack3.png', 150, 150, 7, 14, false], hit: ['take_hit.png', 150, 150, 3, 12, false],
+      death: ['death.png', 150, 150, 8, 10, false],
+    },
+  },
+  wizard: {
+    folder: 'wizard', ax: 110, ay: 141,
+    anims: {
+      idle: ['idle.png', 231, 190, 6, 8, true], run: ['run.png', 231, 190, 8, 14, true],
+      jump: ['jump.png', 231, 190, 2, 8, true], fall: ['fall.png', 231, 190, 2, 8, true],
+      attack1: ['attack1.png', 231, 190, 8, 14, false], attack2: ['attack2.png', 231, 190, 8, 14, false],
+      attack3: ['attack1.png', 231, 190, 8, 14, false], hit: ['hit.png', 231, 190, 4, 12, false],
+      death: ['death.png', 231, 190, 7, 10, false],
+    },
+  },
+  spear: {
+    folder: 'huntress', ax: 30, ay: 10,
+    anims: { fly: ['spear_move.png', 60, 20, 4, 16, true] },
+  },
   warden: {
     folder: 'warden', ax: 92, ay: 125,
     variants: { rust: 'sepia(0.55) saturate(1.5) hue-rotate(-12deg) brightness(0.92)', fire: 'sepia(0.8) saturate(2.6) hue-rotate(-25deg) brightness(1.05)' },

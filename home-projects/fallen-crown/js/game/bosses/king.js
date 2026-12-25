@@ -4,10 +4,10 @@
 class King extends Boss {
   constructor(W, def) {
     super(W, def, { x: 760 });
-    def.w = 30; def.h = 80;
-    this.setSprite('king', 1.5, null);
-    this.bs = 1.4; this.autoFx = false;
-    this.walk = 1.05; this.prefer = 80; this.turnDelay = 8; this.critDist = 40; this.critRange = 64;
+    def.w = 40; def.h = 104;
+    this.setSprite('king', 2, null);
+    this.bs = 1.85; this.autoFx = false;
+    this.walk = 1.05; this.prefer = 100; this.turnDelay = 8; this.critDist = 52; this.critRange = 84;
     this.countering = false; this.countered = false; this.fade = 1;
   }
   patterns() {
@@ -24,8 +24,8 @@ class King extends Boss {
       { n: 'eclipse', ph: 2, w: 1.2, cd: 700, cond() { return this.hp < this.maxHp * 0.35; } },
     ];
   }
-  hurtboxes() { const cr = this.stunT > 0 ? 20 : 0; return [{ x: this.x - 15, y: this.y - 78 + cr, w: 30, h: 78 - cr }]; }
-  get cy() { return this.y - 44; }
+  hurtboxes() { const cr = this.stunT > 0 ? 27 : 0; return [{ x: this.x - 20, y: this.y - 104 + cr, w: 40, h: 104 - cr }]; }
+  get cy() { return this.y - 58; }
   // 한 번 휘두르기 (준비 → 베기)
   *swing(kind, wind, opt = {}) {
     const S = {
@@ -165,7 +165,7 @@ class King extends Boss {
   *shadowDash() {
     for (let n = 0; n < 3; n++) {
       Snd.whoosh();
-      for (let i = 0; i < 8; i++) { this.fade = 1 - i / 8; FX.add({ x: this.x + U.rand(-14, 14), y: this.y - U.rand(0, 80), vy: -1, life: 20, col: '#9a4aff', col2: '#1a0828', glow: true, ground: false, s: 2 }); yield; }
+      for (let i = 0; i < 8; i++) { this.fade = 1 - i / 8; FX.add({ x: this.x + U.rand(-18, 18), y: this.y - U.rand(0, 105), vy: -1, life: 20, col: '#9a4aff', col2: '#1a0828', glow: true, ground: false, s: 2 }); yield; }
       this.invuln = true;
       yield* this.wait(10);
       const side = U.chance(0.6) ? -this.p.face : this.p.face;
@@ -233,11 +233,11 @@ class King extends Boss {
     this.lock = 0;
   }
   draw(c, g) {
-    this.shadow(c, 18);
+    this.shadow(c, 26);
     const p2 = this.phase >= 2;
     this.drawBody({ alpha: this.alpha * this.fade, glow: p2 ? 0.15 : 0 });
-    if (this.countering) { PX.circle(g, this.lxs(12), this.y - 56, 3, '#ffffff'); R.addLight(this.lxs(12), this.y - 56, 60, '#ffffff', 0.6); }
-    R.addLight(this.x, this.y - 60, 90, p2 ? '#9a4aff' : '#ffd890', 0.4);
+    if (this.countering) { PX.circle(g, this.lxs(12), this.y - 75, 3, '#ffffff'); R.addLight(this.lxs(12), this.y - 75, 70, '#ffffff', 0.6); }
+    R.addLight(this.x, this.y - 80, 120, p2 ? '#9a4aff' : '#ffd890', 0.4);
     if (p2 && Math.random() < 0.3) FX.add({ x: this.x + U.rand(-16, 16), y: this.y - U.rand(10, 80), vy: -0.6, life: 30, col: '#a060ff', col2: '#1a0828', glow: true, ground: false });
   }
 }

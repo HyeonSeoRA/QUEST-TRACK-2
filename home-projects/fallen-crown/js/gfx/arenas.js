@@ -226,6 +226,28 @@ const Arenas = (() => {
   }
   function layerW(par, w) { return Math.ceil(W + (w - W) * par) + 8; }
 
+  // 가장 앞쪽 전경: 화면 아래 가장자리에 흐릿한 실루엣 (카메라보다 빨리 움직여 깊이감을 줘요)
+  const canBlur = (() => { try { const c = PX.canvas(2, 2).getContext('2d'); c.filter = 'blur(1px)'; return c.filter === 'blur(1px)'; } catch (e) { return false; } })();
+  function fgLayer(w, pal, seed) {
+    const rng = U.rng(seed), cv = PX.canvas(Math.ceil(W + (w - W) * 1.4) + 60, SH), c = cv.getContext('2d');
+    for (let x = rng.int(-20, 80); x < cv.width; x += rng.int(170, 340)) {
+      if (rng() < 0.5) {
+        // 바위 덩어리
+        const rw = rng.int(26, 48), rh = rng.int(18, 34);
+        PX.ellipse(c, x, SH + 4, rw, rh, pal.rock);
+        PX.ellipse(c, x + rw * 0.6, SH + 8, rw * 0.6, rh * 0.7, pal.rock);
+        if (pal.cap) { PX.ellipse(c, x - 4, SH + 4 - rh + 4, rw * 0.7, 4, pal.cap); }
+      }
+      // 풀 덤불
+      const n = rng.int(4, 8);
+      for (let k = 0; k < n; k++) {
+        const bx = x + rng.int(-30, 40), bh = rng.int(18, 46), lean = rng.int(-8, 8);
+        PX.poly(c, [bx - 3, SH, bx + 3, SH, bx + lean, SH - bh], pal.grass);
+      }
+    }
+    return cv;
+  }
+
   // ───── 공용 동작 ─────
   function make(o) {
     const a = Object.assign({ phase: 1, t: 0, weather: [], extraLights: [] }, o);
@@ -240,7 +262,17 @@ const Arenas = (() => {
       ctx.drawImage(this.ground, 0, GY() - TOP);
       if (this.backWorld) this.backWorld(ctx, R.gctx, t);
     };
-    a.drawFront = function (ctx, g, t) { if (this.front) this.front(ctx, g, t); };
+    a.drawFront = function (ctx, g, t) {
+      if (this.front) this.front(ctx, g, t);
+      if (this.fg) {
+        R.screen();
+        ctx.save();
+        if (canBlur) ctx.filter = 'blur(1.6px)';
+        ctx.drawImage(this.fg, Math.round(-R.cam.x * 1.4) - 30, 0);
+        ctx.restore();
+        R.world();
+      }
+    };
     a.addLights = function (t) {
       for (const L of this.lights || []) {
         const f = L.flick ? 0.85 + Math.sin(t * 0.3 + L.x) * 0.06 + Math.random() * 0.09 : 1;
@@ -257,11 +289,11 @@ const Arenas = (() => {
     PX.rect(ctx, x - 1, y - 14, 1, 14, '#4a3632');
     PX.poly(ctx, [x - 8, y - 20, x + 8, y - 20, x + 5, y - 13, x - 5, y - 13], '#3a2a26');
     PX.rect(ctx, x - 8, y - 20, 16, 1, '#6a4a3a');
-    for (let i = 0; i < 5; i++) {
-      const fx = x - 5 + i * 2.5, fh = 6 + Math.sin(t * 0.4 + i * 1.7) * 2 + Math.random() * 3;
-      PX.poly(ctx, [fx - 2, y - 20, fx + 2, y - 20, fx + Math.sin(t * 0.2 + i) , y - 20 - fh], i % 2 ? col : '#ffd870');
-      PX.poly(g, [fx - 2, y - 20, fx + 2, y - 20, fx + Math.sin(t * 0.2 + i), y - 20 - fh], i % 2 ? col : '#ffd870');
-    }
+    // 겹친 물방울 모양 불꽃 (바깥 주황 → 노랑 → 하얀 속)
+    const fl = Math.sin(t * 0.37) * 1.2 + Math.sin(t * 0.91) * 0.8, sway = Math.sin(t * 0.13) * 1.5;
+    const flame = (c2, s, colr) => PX.poly(c2, [x - 7 * s, y - 20, x - 5 * s, y - 24 - 4 * s, x + sway * s, y - 22 - (14 + fl) * s, x + 5 * s, y - 24 - 4 * s, x + 7 * s, y - 20], colr);
+    flame(ctx, 1, '#e0501a'); flame(ctx, 0.72, col); flame(ctx, 0.45, '#ffe080'); flame(ctx, 0.22, '#fffbe8');
+    flame(g, 0.9, col); PX.circle(g, x, y - 26, 9, '#ff9a3a');
     if (Math.random() < 0.25) FX.embers(x, y - 26, 1, '#ffc060', '#ff4010', 4);
   }
   function fog(ctx, t, col, a, y, spd, amp = 6) {
@@ -331,7 +363,7 @@ const Arenas = (() => {
     for (let x = 6; x < w; x += rng.int(10, 24)) PX.poly(gc, [x - 3, TOP, x, TOP - rng.int(3, 6), x + 3, TOP], yard ? '#5a6a3a' : '#5a4a2a');
     const torches = yard ? [260, w - 260] : [110, w - 110];
     return make({
-      id: variant || 'gate', w, ground: gr,
+      id: variant || 'gate', w, ground: gr, fg: fgLayer(w, { rock: yard ? '#0e1014' : '#0c0608', grass: yard ? '#10140c' : '#100806' }, 3),
       ambient: yard ? '#c8c8d4' : '#b89098', ambient2: '#c07a6a',
       layers: [{ cv: l0, par: 0.05, y: 0 }, { cv: l1, par: 0.15 }, { cv: l2, par: 0.35 }, { cv: l3, par: 0.7 }],
       lights: torches.map(x => ({ x, y: GY() - 28, r: 120, col: '#ff9040', flick: true })),
@@ -391,7 +423,7 @@ const Arenas = (() => {
     const flies = [];
     for (let i = 0; i < 16; i++) flies.push({ x: Math.random() * w, y: GY() - Math.random() * 160, p: Math.random() * 6 });
     return make({
-      id: 'swamp', w, ground: gr, ambient: '#a0c8b4', ambient2: '#8ab8a4',
+      id: 'swamp', w, ground: gr, fg: fgLayer(w, { rock: '#030806', grass: '#050c08' }, 4), ambient: '#a0c8b4', ambient2: '#8ab8a4',
       layers: [{ cv: l0, par: 0.04, y: 0 }, { cv: l1, par: 0.15 }, { cv: l2, par: 0.4 }],
       lights: [{ x: 140, y: GY() - 40, r: 110, col: '#6aff7a', a: 0.35, flick: true }, { x: w - 140, y: GY() - 50, r: 110, col: '#6aff7a', a: 0.35, flick: true }],
       back(ctx, g, t) { R.addScreenLight(Math.round(mx - R.cam.x * 0.04), 62 + OFF, 220, '#a0e0b0', 0.35); },
@@ -455,7 +487,7 @@ const Arenas = (() => {
     const gr = ground(w, 'snow', { base: '#2a3654', stones: ['#3a4868', '#22304c', '#46547a'], snow: '#dce8fc', snowShade: '#9ab0d8' }, rng);
     const snowF = [], snowB = [];
     return make({
-      id: 'canyon', w, ground: gr, ambient: '#a8b8e0', ambient2: '#90a8e0',
+      id: 'canyon', w, ground: gr, fg: fgLayer(w, { rock: '#0a1224', grass: '#0c1428', cap: '#3a4e74' }, 5), ambient: '#a8b8e0', ambient2: '#90a8e0',
       layers: [{ cv: l0, par: 0.04, y: 0 }, { cv: l1, par: 0.12 }, { cv: l2, par: 0.35 }],
       lights: [],
       back(ctx, g, t) {
@@ -648,7 +680,7 @@ const Arenas = (() => {
     const candles = [];
     for (let x = 70; x < w; x += 125) candles.push(x);
     return make({
-      id: 'throne', w, ground: gr, ambient: '#9a88a0', ambient2: '#6a5480',
+      id: 'throne', w, ground: gr, fg: fgLayer(w, { rock: '#060408', grass: '#080510' }, 6), ambient: '#9a88a0', ambient2: '#6a5480',
       layers: [{ cv: l0, par: 0.2 }, { cv: l1, par: 0.5 }],
       lights: [],
       back(ctx, g, t) {

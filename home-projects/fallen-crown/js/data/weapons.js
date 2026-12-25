@@ -116,6 +116,35 @@ const WEAPONS = {
     skill: { name: '빛의 기둥', desc: '적이 있는 자리에 빛의 기둥을 세 번 내리꽂아요.', anim: 'cast', a0: -90, a1: -90, s: 20, a: 2, r: 22, dmg: 1.3, poise: 30, stam: 38, pillars: { kind: 'light', n: 3, gap: 0, delay: 16, atTarget: true } },
   },
 };
-const WEAPON_ORDER = ['longsword', 'greatsword', 'daggers', 'halberd', 'staff', 'claws', 'bellhammer', 'kingsword'];
+// 직업 무기 2종 (그 직업을 고르면 얻어요)
+WEAPONS.katana = {
+  name: '검객의 태도', kind: '태도', atk: 46, sS: 0.6, sD: 1.3, cls: 'samurai',
+  desc: '얇고 날카로운 태도. 빠른 3연격과 모았다가 앞으로 베어 나가는 발도술.',
+  guard: { absorb: 0.5, stab: 0.4, parry: 11 },
+  look: { type: 'sword', len: 18, w: 1.2, col: ['#5a5060', '#d8d0e0', '#ffffff'], gold: '#a02030' }, trail: '#ff8aa0',
+  light: [
+    { anim: 'slash', a0: -90, a1: 40, s: 7, a: 4, r: 12, dmg: 1, poise: 12, stam: 12, box: [2, -30, 26, 32], lunge: 2 },
+    { anim: 'upslash', a0: 50, a1: -90, s: 6, a: 4, r: 12, dmg: 1, poise: 12, stam: 12, box: [2, -36, 26, 36], lunge: 2 },
+    { anim: 'thrust', a0: -4, a1: -4, s: 9, a: 5, r: 15, dmg: 1.35, poise: 16, stam: 14, box: [4, -22, 32, 12], lunge: 4 },
+  ],
+  heavy: { anim: 'dash', a0: 10, a1: 10, s: 18, a: 6, r: 20, dmg: 2.3, poise: 35, stam: 26, lunge: 7, box: [0, -28, 30, 28], charge: true },
+  air: { anim: 'slash', a0: -90, a1: 70, s: 4, a: 6, r: 10, dmg: 1.1, poise: 12, stam: 12, box: [-2, -32, 28, 38] },
+  skill: { name: '발도술', desc: '칼을 뽑으며 번개처럼 베어요. 베는 순간 무적.', anim: 'dash', a0: 10, a1: 10, s: 8, a: 8, r: 16, dmg: 1.8, poise: 20, stam: 26, lunge: 8, iframes: true, box: [-6, -26, 24, 26] },
+};
+WEAPONS.spear = {
+  name: '사냥꾼의 창', kind: '창', atk: 44, sS: 0.7, sD: 1.2, cls: 'huntress',
+  desc: '멀리 닿는 사냥용 창. 찌르기가 빠르고, 강공격은 돌진 찌르기예요.',
+  guard: { absorb: 0.45, stab: 0.3, parry: 8 },
+  look: { type: 'halberd', len: 26, col: ['#3a4a2a', '#c8d8b0', '#ffffff'], shaft: '#5a3a20' }, trail: '#c8f0a0',
+  light: [
+    { anim: 'thrust', a0: 0, a1: 0, s: 8, a: 4, r: 12, dmg: 1, poise: 12, stam: 13, box: [6, -24, 46, 12], lunge: 2 },
+    { anim: 'thrust', a0: -10, a1: -10, s: 7, a: 4, r: 12, dmg: 1, poise: 12, stam: 13, box: [6, -30, 46, 14], lunge: 2 },
+    { anim: 'slash', a0: -110, a1: 30, s: 10, a: 5, r: 16, dmg: 1.3, poise: 18, stam: 16, box: [0, -36, 48, 36], lunge: 2 },
+  ],
+  heavy: { anim: 'thrust', a0: 0, a1: 0, s: 18, a: 6, r: 20, dmg: 2.1, poise: 35, stam: 26, box: [6, -26, 62, 16], lunge: 5, charge: true },
+  air: { anim: 'thrust', a0: 40, a1: 40, s: 5, a: 7, r: 10, dmg: 1.2, poise: 14, stam: 12, box: [0, -20, 30, 30] },
+  skill: { name: '회전 창술', desc: '창을 크게 두 바퀴 돌려 주변을 쓸어요.', anim: 'spin', a0: -180, a1: 540, s: 10, a: 16, r: 18, dmg: 1, hits: 2, poise: 22, stam: 30, box: [-42, -36, 84, 36] },
+};
+const WEAPON_ORDER = ['longsword', 'greatsword', 'daggers', 'katana', 'spear', 'halberd', 'staff', 'claws', 'bellhammer', 'kingsword'];
 // 보정 등급 글자
 function scaleGrade(v) { return v >= 1.5 ? 'S' : v >= 1.2 ? 'A' : v >= 0.9 ? 'B' : v >= 0.6 ? 'C' : v >= 0.3 ? 'D' : 'E'; }

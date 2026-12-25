@@ -4,10 +4,10 @@
 class Warden extends Boss {
   constructor(W, def) {
     super(W, def, { x: 760 });
-    def.w = 40; def.h = 100;
-    this.setSprite('warden', 1.25, 'rust');
-    this.bs = 1.4; this.autoFx = false;
-    this.walk = 0.7; this.prefer = 70; this.turnDelay = 18; this.critDist = 46; this.critRange = 70;
+    def.w = 52; def.h = 160;
+    this.setSprite('warden', 2, 'rust');
+    this.bs = 2.1; this.autoFx = false;
+    this.walk = 0.7; this.prefer = 110; this.turnDelay = 18; this.critDist = 62; this.critRange = 95;
     this.stunAnim = 'crouch';
   }
   patterns() {
@@ -25,10 +25,10 @@ class Warden extends Boss {
     ];
   }
   hurtboxes() {
-    const cr = this.stunT > 0 ? 26 : 0;
-    return [{ x: this.x - 20, y: this.y - 100 + cr, w: 40, h: 100 - cr }];
+    const cr = this.stunT > 0 ? 42 : 0;
+    return [{ x: this.x - 26, y: this.y - 160 + cr, w: 52, h: 160 - cr }];
   }
-  get cy() { return this.y - 56; }
+  get cy() { return this.y - 90; }
   onIdle() { if (Math.abs(this.vx) > 0.2 && this.anim.name === 'run' && this.t % 24 === 0) { Snd.heavyStep(); FX.dust(this.x, CFG.GROUND, 2); } }
   fire() { return this.phase >= 2 ? 'fire' : null; }
 
@@ -124,7 +124,7 @@ class Warden extends Boss {
     this.vy = -9; this.onGround = false;
     const air = 2 * 9 / CFG.GRAV;
     this.vx = U.clamp((this.p.x - this.x) / air, -8, 8);
-    { const lx = this.x + this.vx * air; this.warnAt({ x: lx - 70, y: CFG.GROUND - 90, w: 140, h: 90 }, Math.round(air), 'danger'); }
+    { const lx = this.x + this.vx * air; this.warnAt({ x: lx - 110, y: CFG.GROUND - 140, w: 220, h: 140 }, Math.round(air), 'danger'); }
     Snd.whoosh();
     this.act('jump', 0, 1, 10, 999);
     let i = 0;
@@ -165,7 +165,7 @@ class Warden extends Boss {
       const x = U.clamp(this.p.x + (i === 0 ? 0 : U.rand(-150, 150)), 20, this.W.arena.w - 20);
       this.spawn(new Faller({ x, delay: 26 + i * 9, kind: 'fire', dmg: 75, size: 7 }));
     }
-    for (let i = 0; i < 30; i++) { FX.embers(this.lxs(4), this.y - 150, 2, '#ffd070', '#ff3010', 8); yield; }
+    for (let i = 0; i < 30; i++) { FX.embers(this.lxs(4), this.y - 240, 2, '#ffd070', '#ff3010', 10); yield; }
     yield* this.wait(40);
   }
   *fireWave() {
@@ -211,15 +211,15 @@ class Warden extends Boss {
     yield* this.wait(30);
     this.lock = 0;
   }
-  tick() { if (this.phase >= 2 && !this.dead && Math.random() < 0.5) FX.embers(this.x + U.rand(-16, 16), this.y - U.rand(20, 100), 1, '#ffc060', '#ff3010', 3); }
+  tick() { if (this.phase >= 2 && !this.dead && Math.random() < 0.5) FX.embers(this.x + U.rand(-24, 24), this.y - U.rand(30, 160), 1, '#ffc060', '#ff3010', 3); }
   draw(c, g) {
-    this.shadow(c, 30);
+    this.shadow(c, 44);
     this.drawBody();
     // 투구 틈의 눈빛
     if (!this.dead || this.deadT < 60) {
-      const ex = this.lx(this.stunT > 0 ? 8 : 6), ey = this.y - (this.stunT > 0 ? 68 : 96);
+      const ex = this.lx(this.stunT > 0 ? 13 : 10), ey = this.y - (this.stunT > 0 ? 110 : 154);
       PX.rect(g, ex - 1, ey, 2, 1, this.phase >= 2 ? '#ffd060' : '#ff8a30');
-      R.addLight(this.x, this.y - 60, 110, this.phase >= 2 ? '#ff8a40' : '#ffb070', this.phase >= 2 ? 0.55 : 0.25);
+      R.addLight(this.x, this.y - 95, 150, this.phase >= 2 ? '#ff8a40' : '#ffb070', this.phase >= 2 ? 0.55 : 0.25);
     }
   }
 }

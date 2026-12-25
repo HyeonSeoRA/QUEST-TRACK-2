@@ -16,6 +16,10 @@ class Player {
     this.hp = this.maxHp; this.hpLag = this.hp; this.st = this.maxSt; this.stDelay = 0;
     this.maxFlasks = Save.d.flasks; this.flasks = this.maxFlasks;
     this.atkMul = 1 + (S.str - 10) * 0.035 * this.wpn.sS + (S.dex - 10) * 0.035 * this.wpn.sD;
+    // 직업
+    this.cls = curClass(); this.C = CLASSES[this.cls]; this.spr = this.C.spr;
+    this.maxHp = Math.round(this.maxHp * this.C.hp); this.maxSt = Math.round(this.maxSt * this.C.st);
+    this.cskillCD = 0; this.wardT = 0;
     // 유물 효과
     this.rel = {};
     for (const id of Save.d.equip || []) if (RELICS[id]) this.rel[id] = true;
@@ -26,7 +30,8 @@ class Player {
     this.rollMul = (this.wpn.rollMul || 1) * (RL.feather ? 0.65 : 1);
     this.rollIF = ROLL_IF + (RL.feather ? 3 : 0);
     this.parryBonus = RL.mirror ? 5 : 0;
-    this.spdMul = RL.iron_will ? 0.92 : 1;
+    this.spdMul = (RL.iron_will ? 0.92 : 1) * this.C.spd;
+    if (this.cls === 'huntress') this.rollMul *= 0.75;
     this.hp = this.maxHp; this.hpLag = this.hp; this.flasks = this.maxFlasks;
     // 완벽 회피, 반격 기회, 등급 계산용 기록
     this.pdCool = 0; this.counterT = 0; this.hitsTaken = 0; this.flasksUsed = 0;
@@ -37,7 +42,7 @@ class Player {
     this.flash = 0; this.dead = false; this.healing = 0; this.healAmt = 0;
     this.guardT = 0; this.guardOff = 99; this.runT = 0; this.coyote = 0; this.hurtDur = 20;
     this.blockT = 0; this.capeV = 0;
-    this.anim = new Anim('knight'); this.ghosts = []; this.atkSheet = 'attack1';
+    this.anim = new Anim(this.spr); this.ghosts = []; this.atkSheet = 'attack1';
     this.look = {
       col: { dark: '#343846', mid: '#636a80', light: '#a4acc2', boot: '#241c22', cloth: ['#5a1820', '#8a2a32'] },
       cape: true, capeCol: ['#36101a', '#561a26'], capeLen: 14, helm: 'knight', plume: '#9a2030',
@@ -63,6 +68,8 @@ class Player {
     if (this.iframes > 0) this.iframes--;
     if (this.blockT > 0) this.blockT--;
     if (this.pdCool > 0) this.pdCool--;
+    if (this.cskillCD > 0) this.cskillCD--;
+    if (this.wardT > 0) this.wardT--;
     if (this.counterT > 0) { this.counterT--; if (this.counterT % 4 === 0) FX.add({ x: this.x + U.rand(-8, 8), y: this.y - U.rand(4, 40), vy: -0.8, life: 18, s: 2, col: '#c8e8ff', col2: '#4a6aff', glow: true, ground: false }); }
     if (this.state !== 'guard') this.guardOff++;
     // 기력 회복
@@ -123,6 +130,11 @@ class Player {
       return this.startMove(this.wpn.heavy, 'heavy');
     }
     if (Input.buffered('skill', 8) && this.st > 0 && this.onGround) { Input.consume('skill'); return this.startMove(this.wpn.skill, 'skill'); }
+    if (Input.buffered('cls', 8) && this.onGround) {
+      Input.consume('cls');
+      if (this.cskillCD > 0) { Snd.no(); FX.text(this.x, this.y - 50, '아직 준비 안 됨', '#a8a0a0', 9, 30); }
+      else return this.useClassSkill();
+    }
     if (Input.buffered('heal', 8) && this.onGround) {
       Input.consume('heal');
       if (this.flasks > 0) return this.startHeal();
@@ -140,6 +152,19 @@ class Player {
     this.coyote = this.onGround ? 6 : this.coyote - 1;
     if (Math.abs(this.vx) > 0.4 && this.onGround) { this.runT++; if (this.runT % 14 === 0) Snd.step(); } else this.runT = 0;
     this.tryActions(dir);
+  }
+  // 직업 기술 (Q)
+  useClassSkill() {
+    const sk = this.C.skill;
+    this.cskillCD = sk.cd;
+    FX.text(this.x, this.y - 58, sk.name, this.C.col, 12, 50);
+    if (sk.kind === 'ward') {
+      this.wardT = 240;
+      Snd.block(); Snd.glint();
+      FX.ring(this.x, this.y - 22, 6, 44, '#c8d8ff', 20, 2);
+      return true;
+    }
+    return this.startMove(sk.move, 'cls');
   }
   startRoll(dir) {
     this.state = 'roll'; this.t = 0; this.face = dir;
@@ -173,7 +198,7 @@ class Player {
   endMove(rec) { this.state = 'move'; this.t = 0; this.move = null; }
   // 반격 기회(완벽 회피 뒤) 와 피의 약병 효과
   dmgBuff() { return (this.counterT > 0 ? 1.3 : 1) * (this.rel.blood_vial && this.hp < this.maxHp * 0.3 ? 1.35 : 1); }
-  dmgOf(m) { return Math.round(this.wpn.atk * m.dmg * this.atkMul * this.dmgBuff() * (1 + this.chargeLv * 0.6) * U.rand(0.95, 1.05)); }
+  dmgOf(m) { return Math.round(this.wpn.atk * m.dmg * this.atkMul * this.dmgBuff() * (this.cls === 'wizard' && this.wid === 'staff' ? 1.25 : 1) * (1 + this.chargeLv * 0.6) * U.rand(0.95, 1.05)); }
   hitInfo(m, mul = 1) {
     return { dmg: Math.round(this.dmgOf(m) * mul), poise: m.poise * (1 + this.chargeLv * 0.5), heavy: m.heavy || 0, leech: (this.wpn.leech || 0) + (this.rel.frost_fang ? 2 : 0), fire: m.fire };
   }
@@ -185,7 +210,7 @@ class Player {
       Snd.swing(m.heavy || 0);
       if (m.lunge) this.vx = this.face * m.lunge * 1.35;
       this.release(m);
-      const sh = this.atkSheet, hf = this.hitFrame(sh), last = SPR.knight.anims[sh].frames - 1;
+      const sh = this.atkSheet, hf = this.hitFrame(sh), last = SPR[this.spr].anims[sh].frames - 1;
       if (m.anim === 'spin' || m.anim === 'frenzy') this.anim.spanTo(sh, hf, last, m.a);
       else this.anim.spanTo(sh, hf, last, m.a + Math.round(m.r * 0.7));
     }
@@ -204,7 +229,7 @@ class Player {
         const idx = Math.min(hits - 1, Math.floor((t - s) / (a / hits)));
         if (idx !== this.hitIdx) {
           this.hitIdx = idx; this.hitSet.clear();
-          if (m.anim === 'spin' || m.anim === 'frenzy') { const sh = idx % 2 ? 'attack2' : 'attack1'; this.atkSheet = sh; this.anim.spanTo(sh, 1, SPR.knight.anims[sh].frames - 2, Math.ceil(a / hits)); Snd.swing(m.heavy || 0); }
+          if (m.anim === 'spin' || m.anim === 'frenzy') { const sh = idx % 2 ? 'attack2' : 'attack1'; this.atkSheet = sh; this.anim.spanTo(sh, 1, SPR[this.spr].anims[sh].frames - 2, Math.ceil(a / hits)); Snd.swing(m.heavy || 0); }
         }
       }
       W.hitTargets(this.box(m.box), this.hitInfo(m), this, this.hitSet);
@@ -267,6 +292,21 @@ class Player {
         W.spawn(new Pillar({ owner: 'player', kind: P.kind, x: px, w: P.kind === 'light' ? 22 : 24, h: P.kind === 'light' ? 300 : 54, delay: 10 + i * P.delay, dur: 24, dmg: info.dmg, poise: info.poise, atTargetLive: P.atTarget }));
       }
     }
+    if (m.holy) {
+      Snd.magic(); Snd.heal(); R.flash('#fff0c0', 0.25);
+      W.spawn(new Blast({ owner: 'player', kind: 'light', x: this.x, y: this.y - 20, r: 74, delay: 0, dmg: info.dmg, poise: info.poise }));
+      this.healing = 20; this.healAmt = this.maxHp * 0.12;
+      FX.embers(this.x, this.y - 20, 20, '#fff0b0', '#ffb040', 20);
+    }
+    if (m.spears) {
+      Snd.whoosh();
+      for (let i = -1; i <= 1; i++) W.spawn(new Proj({ owner: 'player', kind: 'spear', x: this.x + f * 18, y: this.y - 24 + i * 7, vx: f * 8, vy: i * 0.35, r: 6, life: 70, dmg: info.dmg, poise: info.poise, pierce: true, noGround: true }));
+    }
+    if (m.meteors) {
+      Snd.magic(); Snd.roar(2);
+      const tg = W.nearestTarget(this.x), tx = tg ? tg.x : this.x + f * 120;
+      for (let i = 0; i < 3; i++) W.spawn(new Faller({ owner: 'player', kind: 'fire', x: tx + (i - 1) * 46, delay: 12 + i * 12, dmg: info.dmg, poise: info.poise, size: 9 }));
+    }
     if (m.shake) R.shake(m.shake);
   }
   st_charge() {
@@ -327,7 +367,7 @@ class Player {
     if (Input.down('right')) dir += 1;
     this.vx = U.approach(this.vx, dir * 0.45, 0.3);
     if (this.t === 22) {
-      this.healing = 20; this.healAmt = this.maxHp * (this.rel.crown_ash ? 0.5 : 0.42);
+      this.healing = 20; this.healAmt = this.maxHp * (this.rel.crown_ash ? 0.5 : 0.42) * (this.cls === 'paladin' ? 1.15 : 1);
       Snd.heal();
       FX.embers(this.x, this.y - 14, 12, '#ffd080', '#ff8030', 8);
       FX.ring(this.x, this.y - 14, 4, 22, '#ffc060', 18, 1);
@@ -348,7 +388,7 @@ class Player {
     const tg = this.critT;
     this.vx = 0;
     if (this.t === 16 && tg) {
-      const dmg = Math.round(this.wpn.atk * this.atkMul * this.dmgBuff() * 5 * (this.wpn.critMul || 1) * (this.rel.witch_eye ? 1.5 : 1));
+      const dmg = Math.round(this.wpn.atk * this.atkMul * this.dmgBuff() * 5 * (this.wpn.critMul || 1) * (this.rel.witch_eye ? 1.5 : 1) * (this.cls === 'samurai' ? 1.3 : 1));
       this.W.critHit(tg, dmg, this);
     }
     if (this.t >= 52) { this.state = 'move'; this.t = 0; this.critT = null; }
@@ -376,7 +416,7 @@ class Player {
     if (this.dead) return false;
     if (this.iframes > 0 || this.state === 'crit') {
       // 구르기 시작 직후에 피하면 "완벽 회피"
-      if (this.state === 'roll' && this.t <= 10 && this.pdCool <= 0 && !info.tick) { this.pdCool = 40; W.onPerfectDodge(this, src); }
+      if (this.state === 'roll' && this.t <= (this.cls === 'duelist' ? 15 : 10) && this.pdCool <= 0 && !info.tick) { this.pdCool = 40; W.onPerfectDodge(this, src); }
       return false;
     }
     const fx = info.x != null ? info.x : src.x;
@@ -391,8 +431,9 @@ class Player {
       return true;
     }
     if (this.state === 'guard' && facingSrc && !info.unblockable && g.absorb > 0) {
-      this.hp -= info.dmg * (1 - g.absorb) * (W.dmgTaken == null ? 1 : W.dmgTaken) * (this.rel.iron_will ? 0.88 : 1);
-      this.st -= info.dmg * 0.4 * (1 - g.stab) + 12; this.stDelay = 50;
+      const kp = this.cls === 'knight' ? 0.75 : 1;
+      this.hp -= info.dmg * (1 - g.absorb) * (W.dmgTaken == null ? 1 : W.dmgTaken) * (this.rel.iron_will ? 0.88 : 1) * kp * (this.wardT > 0 ? 0.5 : 1);
+      this.st -= (info.dmg * 0.4 * (1 - g.stab) + 12) * kp; this.stDelay = 50;
       const hx = this.x + this.face * 6, hy = this.y - 16;
       FX.spark(hx, hy, fromRight ? 0 : Math.PI, 10, '#fff0c0');
       if (this.st < 0) {
@@ -407,7 +448,7 @@ class Player {
       if (this.hp <= 0) this.die();
       return true;
     }
-    const dmg = info.dmg * (W.dmgTaken == null ? 1 : W.dmgTaken) * (this.rel.iron_will ? 0.88 : 1);
+    const dmg = info.dmg * (W.dmgTaken == null ? 1 : W.dmgTaken) * (this.rel.iron_will ? 0.88 : 1) * (this.wardT > 0 ? 0.5 : 1);
     this.hp -= dmg; this.flash = 1;
     if (!info.tick) this.hitsTaken++;
     Snd.hurt();
@@ -415,7 +456,7 @@ class Player {
     if (info.type && KIND[info.type] && !info.tick) FX.burst(this.x, this.y - 14, 8, KIND[info.type][2], 2, KIND[info.type][0]);
     if (info.tick) { this.flash = 0.6; if (this.hp <= 0) this.die(); return true; }
     const hyper = this.state === 'attack' && this.move && this.move.hyper && this.moveT < this.move.s + this.move.a;
-    if (hyper && info.kb < 7 && !info.down) {
+    if ((hyper && info.kb < 7 && !info.down) || this.wardT > 0) {
       FX.text(this.x, this.y - 34, '버팀', '#c8c8d8', 9, 30);
     } else if (info.down || info.kb >= 7) {
       this.state = 'down'; this.t = 0; this.vx = kdir * (2.6 + info.kb * 0.3); this.vy = -3.2; this.onGround = false;
@@ -555,7 +596,7 @@ class Player {
     if (m.anim === 'upslash' || m.anim === 'thrust' || m.anim === 'dash') return 'attack2';
     return 'attack1';
   }
-  hitFrame(sheet) { return sheet === 'attack2' ? 2 : 4; }
+  hitFrame(sheet) { return this.C.hit[sheet] || 3; }
   updateAnim() {
     const A = this.anim;
     for (const gh of this.ghosts) gh.a -= 0.05;
@@ -583,16 +624,17 @@ class Player {
 
   draw(c, g) {
     const A = this.anim;
-    PX.ellipse(c, this.x, CFG.GROUND + 1, 11, 2, 'rgba(0,0,0,0.45)');
+    PX.softShadow(c, this.x, CFG.GROUND + 1, 18, 0.5);
     // 구르기·돌진 잔상
-    for (const gh of this.ghosts) drawSprite(c, 'knight', gh.sheet || 'run', gh.f, gh.x, gh.y, 1, gh.face, { white: true, alpha: gh.a * 0.5, comp: 'lighter' });
+    for (const gh of this.ghosts) drawSprite(c, this.spr, gh.sheet || 'run', gh.f, gh.x, gh.y, 1, gh.face, { white: true, alpha: gh.a * 0.5, comp: 'lighter' });
     let alpha = 1;
     if (this.state === 'dead' && this.t > 80) alpha = Math.max(0, 1 - (this.t - 80) / 90);
     if (this.iframes > 0 && this.state !== 'roll' && this.state !== 'down' && this.state !== 'attack' && this.iframes % 4 < 2) alpha *= 0.55;
     let sy = 1, sx = 1;
     if (this.state === 'roll') { const k = Math.sin(Math.min(1, this.t / 16) * Math.PI); sy = 1 - k * 0.28; sx = 1 + k * 0.12; }
     if (this.state === 'charge') sx = 1 + Math.sin(this.t * 0.9) * 0.015 * this.chargeLv;
-    drawActor('knight', A, this.x, this.y, 1, this.face, { alpha, sx, sy, flash: this.flash, glow: this.counterT > 0 ? 0.3 : 0 });
+    drawActor(this.spr, A, this.x, this.y, 1, this.face, { alpha, sx, sy, flash: this.flash, glow: this.counterT > 0 ? 0.3 : this.wardT > 0 ? 0.22 : 0 });
+    if (this.wardT > 0) { c.globalAlpha = Math.min(1, this.wardT / 30) * 0.5; PX.ring(c, this.x, this.y - 22, 26 + Math.sin(this.t * 0.2) * 1.5, '#c8d8ff', 1); PX.ring(g, this.x, this.y - 22, 26, '#a0b8ff', 2); c.globalAlpha = 1; }
     if (this.state === 'dead' && this.t > 40 && this.t < 160 && this.t % 2 === 0) FX.embers(this.x, this.y - 10, 1, '#ffb050', '#5a1010', 12);
     // 방어: 앞쪽에 빛나는 방패 막
     if (this.state === 'guard' || this.state === 'parry') {

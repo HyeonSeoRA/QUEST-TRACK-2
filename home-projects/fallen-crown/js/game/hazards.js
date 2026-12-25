@@ -13,6 +13,7 @@ const KIND = {
   poison: ['#2a5a1a', '#7ac83a', '#d0ff8a'],
   blood: ['#5a0a14', '#c02030', '#ff8080'],
   frostball: ['#3a6ac8', '#8ad0ff', '#ffffff'],
+  spear: ['#3a4a2a', '#c8f0a0', '#ffffff'],
 };
 const GND = () => CFG.GROUND;
 
@@ -200,6 +201,10 @@ class Proj extends Hz {
         PX.arc(g, x - d * r * 0.6, y, r * 0.55, r, a0, a1, P[1]);
         break;
       }
+      case 'spear':
+        drawSprite(c, 'spear', 'fly', Math.floor(this.t / 3) % 4, x, y, 1, this.vx >= 0 ? 1 : -1);
+        PX.rect(g, x - 6, y - 1, 12, 2, '#c8f0a0');
+        break;
       case 'frostball': {
         drawSprite(c, 'frostball', 'move', Math.floor(this.t / 4) % 6, x, y, 1.6, this.vx >= 0 ? 1 : -1, { variant: 'frost', rot: Math.atan2(this.vy, Math.abs(this.vx)) * (this.vx >= 0 ? 1 : -1) });
         PX.circle(g, x, y, r * 0.8, P[1]);
@@ -328,8 +333,9 @@ class Faller extends Hz {
     const k = Math.min(1, this.t / this.delay), fa = Math.min(1, this.t / 6);
     if (this.y < GND() - 30) {
       const zw = s * 3.2 + 8;
-      teleBox(c, g, x - zw / 2, GND() - 16, zw, 16, WARN.danger, k, fa, this.t);
-      teleLine(c, g, x, Math.max(0, this.y), x, GND() - 16, WARN.danger, 0.45 * fa, this.t);
+      const wc = this.owner === 'player' ? WARN.ally : WARN.danger;
+      teleBox(c, g, x - zw / 2, GND() - 16, zw, 16, wc, k, fa * (this.owner === 'player' ? 0.5 : 1), this.t);
+      teleLine(c, g, x, Math.max(0, this.y), x, GND() - 16, wc, 0.45 * fa, this.t);
     }
     if (this.t < this.delay) return;
     switch (this.kind) {

@@ -5,10 +5,10 @@
 class Beast extends Boss {
   constructor(W, def) {
     super(W, def, { x: 760 });
-    def.w = 110; def.h = 90;
-    this.setSprite('worm', 2.6, 'frost');
-    this.walk = 1.0; this.prefer = 120; this.turnDelay = 12; this.noParry = true; this.autoFx = true;
-    this.critDist = 70; this.critRange = 100; this.bs = 1.5;
+    def.w = 126; def.h = 104;
+    this.setSprite('worm', 3, 'frost');
+    this.walk = 1.0; this.prefer = 140; this.turnDelay = 12; this.noParry = true; this.autoFx = true;
+    this.critDist = 80; this.critRange = 115; this.bs = 1.7;
     this.chains = true; this.sink = 0; this.stunAnim = 'hit';
     this.posts = [W.arena.w * 0.2, W.arena.w * 0.8];
   }
@@ -27,14 +27,14 @@ class Beast extends Boss {
   }
   hurtboxes() {
     if (this.sink > 0.85) return [{ x: this.x - 4, y: this.y - 2, w: 8, h: 2 }];
-    const cut = this.sink * 90;
+    const cut = this.sink * 104;
     return [
-      { x: this.x - 62, y: this.y - 56 + cut, w: 96, h: Math.max(4, 56 - cut) },
-      { x: this.lx(this.face > 0 ? 14 : 66), y: this.y - 104 + cut, w: 52, h: Math.max(4, 56 - cut * 0.6) },
+      { x: this.x - 72, y: this.y - 64 + cut, w: 110, h: Math.max(4, 64 - cut) },
+      { x: this.lx(this.face > 0 ? 16 : 76), y: this.y - 120 + cut, w: 60, h: Math.max(4, 64 - cut * 0.6) },
     ];
   }
-  get cy() { return this.y - 50; }
-  headPos() { return { x: this.lx(50), y: this.y - 80 + this.sink * 90 }; }
+  get cy() { return this.y - 58; }
+  headPos() { return { x: this.lx(58), y: this.y - 92 + this.sink * 104 }; }
   get spd() { return this.phase >= 2 ? 1.3 : 1; }
   onIdle() { if (Math.abs(this.vx) > 0.3 && this.t % 20 === 0) FX.dust(this.x - this.face * 40, CFG.GROUND, 2, '#c8d8f0', 1); }
   tick() {
@@ -233,7 +233,7 @@ class Beast extends Boss {
     }
     if (this.chains && this.sink < 0.9) {
       const post = Math.abs(this.x - this.posts[0]) < Math.abs(this.x - this.posts[1]) ? this.posts[0] : this.posts[1];
-      const nx = this.x - this.face * 10, ny = this.y - 50 + this.sink * 60;
+      const nx = this.x - this.face * 12, ny = this.y - 58 + this.sink * 70;
       const L = Math.abs(nx - post), n = Math.max(2, Math.ceil(L / 5)), sag = Math.max(0, 60 - L * 0.15) + (this.lash > 0 ? Math.sin(this.t) * 10 : 0);
       if (this.lash > 0) this.lash--;
       for (let i = 0; i <= n; i++) {
@@ -242,9 +242,9 @@ class Beast extends Boss {
         PX.rect(c, x, y, i % 2 ? 2 : 1, 1, i % 2 ? '#7a7a8a' : '#b0b0c0');
       }
     }
-    this.shadow(c, 56 * (1 - this.sink * 0.7));
-    const clip = this.sink > 0 ? (1 - this.sink) * 100 : null;
-    if (this.sink < 0.99) drawActor(this.spr, this.anim, this.x, this.y + this.sink * 100, this.scale, this.face, { variant: this.variant, flash: this.flash, alpha: this.alpha, clipY: clip == null ? null : -this.sink * 100 + 0.01 });
+    this.shadow(c, 64 * (1 - this.sink * 0.7));
+    const clip = this.sink > 0 ? 1 : null;
+    if (this.sink < 0.99) drawActor(this.spr, this.anim, this.x, this.y + this.sink * 115, this.scale, this.face, { variant: this.variant, flash: this.flash, alpha: this.alpha, clipY: clip == null ? null : -this.sink * 115 + 0.01 });
     const h = this.headPos();
     if (this.sink < 0.6) { R.addLight(h.x, h.y, 90, p2 ? '#6ab0ff' : '#a0d0ff', 0.45); PX.rect(g, h.x - 2, h.y + 6, 3, 2, p2 ? '#8ae8ff' : '#c8f0ff'); }
   }

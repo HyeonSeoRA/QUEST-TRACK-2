@@ -230,7 +230,7 @@ class Boss {
     }
     c.globalAlpha = 1; g.globalAlpha = 1;
   }
-  shadow(c, w) { PX.ellipse(c, this.x, CFG.GROUND + 1, w, 2.5, 'rgba(0,0,0,0.45)'); }
+  shadow(c, w) { PX.softShadow(c, this.x, CFG.GROUND + 1, w * 1.35, 0.55 * this.alpha); }
   drawTag(u) {
     if (this.tagT <= 0 || this.dead) return;
     const hb = this.hurtboxes()[0];

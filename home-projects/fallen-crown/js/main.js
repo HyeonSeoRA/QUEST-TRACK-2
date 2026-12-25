@@ -23,6 +23,9 @@
 
   const q = new URLSearchParams(location.search);
   function start() {
+    // 시험용: ?cls=wizard (직업 바꿔서 시작, 저장은 안 해요)
+    const qc = q.get('cls');
+    if (qc && CLASSES[qc]) { Save.d.cls = qc; Save.d.weapon = CLASSES[qc].weapon; }
     // 시험용 주소: ?boss=warden (바로 보스전), ?scene=hub
     const boss = q.get('boss');
     if (boss && (bossById(boss))) Scenes.set(Battle, { boss });

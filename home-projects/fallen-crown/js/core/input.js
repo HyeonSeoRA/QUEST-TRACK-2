@@ -8,14 +8,14 @@ const Input = (() => {
     light: ['KeyJ'], heavy: ['KeyK'],
     roll: ['ShiftLeft', 'ShiftRight', 'KeyL'],
     guard: ['KeyS', 'ArrowDown', 'KeyI'],
-    skill: ['KeyU', 'KeyE'], heal: ['KeyR', 'KeyF'],
+    skill: ['KeyU', 'KeyE'], heal: ['KeyR', 'KeyF'], cls: ['KeyQ', 'KeyC'],
     pause: ['Escape', 'KeyP'],
     confirm: ['Enter', 'Space', 'KeyJ'], back: ['Escape', 'Backspace', 'KeyK'],
     mute: ['KeyM'], full: ['F4'],
   };
-  // 게임패드 (Xbox 배치): A 점프, B 구르기, X 물약, Y 강공격, LB 방어, RB 약공격, LT 기술, RT 강공격
+  // 게임패드 (Xbox 배치): A 점프, B 구르기, X 물약, Y 직업 기술, LB 방어, RB 약공격, LT 무기 기술, RT 강공격
   const PAD = {
-    jump: [0], roll: [1], heal: [2], heavy: [3, 7], guard: [4], light: [5], skill: [6],
+    jump: [0], roll: [1], heal: [2], heavy: [7], cls: [3], guard: [4], light: [5], skill: [6],
     pause: [9], confirm: [0], back: [1], up: [12], down: [13], left: [14], right: [15],
   };
   const keys = new Set();

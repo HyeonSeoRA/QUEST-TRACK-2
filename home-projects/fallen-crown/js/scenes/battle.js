@@ -121,7 +121,7 @@ const Battle = {
   onPerfectDodge(pl, src) {
     this.slowT = Math.max(this.slowT, 28);
     pl.st = Math.min(pl.maxSt, pl.st + 25);
-    pl.counterT = 90;
+    pl.counterT = pl.cls === 'duelist' ? 135 : 90;
     FX.text(pl.x, pl.y - 52, '완벽 회피', '#9ad8ff', 12, 50);
     FX.ring(pl.x, pl.y - 20, 4, 34, '#9ad8ff', 16, 2);
     Snd.glint(); Snd.whoosh();
@@ -316,6 +316,7 @@ const Battle = {
     if (ad > 56) V[d > 0 ? 'right' : 'left'] = true;
     else if (bt.t % 9 === 0) V[Math.random() < 0.8 ? 'light' : Math.random() < 0.5 ? 'heavy' : 'skill'] = true;
     if (bt.t % 97 === 0) V.jump = true;
+    if (bt.t % 140 === 0 && ad < 160) V.cls = true;
     if (b.stunT > 0 && ad < 60) V.light = true;
   },
 

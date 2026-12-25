@@ -131,6 +131,13 @@ const PX = (() => {
       c.fillRect(x, y - r, 1, r * 2 + 1);
       if (r >= 3) { c.fillRect(x - 1, y - 1, 3, 3); }
     },
+    // 땅에 드리운 부드러운 그림자
+    softShadow(c, x, y, rx, a = 0.5) {
+      c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(1, 0.2);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.55, `rgba(0,0,0,${a * 0.55})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore();
+    },
     canvas(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; },
   };
 })();
