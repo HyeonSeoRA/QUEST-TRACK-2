@@ -1,0 +1,99 @@
+// 플레이 중 화면 글자: 점수, 정확도, 콤보, 판정, 게이지, 경고
+SP.hud = (() => {
+  const { $, pad } = SP.util;
+  let els = null;
+  let judgeTimer = 0, warnTimer = 0, centerTimer = 0;
+  let shownScore = 0;
+  function E() {
+    if (els) return els;
+    els = {
+      title: $('#hudTitle'), diff: $('#hudDiff'), score: $('#hudScore'), acc: $('#hudAcc'), prog: $('#hudProg'),
+      gauge: $('#gaugeFill'), gaugeLbl: $('#gaugeLbl'), judge: $('#judge'), fs: $('#fastslow'), combo: $('#combo'),
+      comboNum: $('#comboNum'), warn: $('#warn'), center: $('#centerMsg'), keys: $('#keysHint'), root: $('#scr-play'),
+    };
+    return els;
+  }
+  function begin(S) {
+    const e = E();
+    const d = SP.config.DIFFS[S.diffIdx];
+    e.title.textContent = S.song.title;
+    e.diff.textContent = d.name + ' ' + S.song.levels[d.id];
+    e.diff.style.color = d.color;
+    e.judge.textContent = ''; e.fs.textContent = '';
+    e.combo.classList.remove('show');
+    e.warn.className = 'warn';
+    e.center.className = 'center-msg';
+    shownScore = 0;
+    const mods = Object.keys(S.mods).filter((k) => S.mods[k]).map((k) => SP.config.MODS.find((m) => m.id === k)).filter(Boolean).map((m) => m.name);
+    const keys = SP.store.settings.keys.map(SP.input.keyName).join(' ');
+    e.keys.innerHTML = `<span>${keys} · SPACE</span>${mods.length ? '<b>' + mods.join(' · ') + '</b>' : ''}`;
+    e.keys.classList.remove('fade'); void e.keys.offsetWidth; e.keys.classList.add('fade');
+    center('READY', 1600);
+    update(S, -9);
+  }
+  function judge(j, delta, J, isTail) {
+    const e = E();
+    if (!isTail || j.id === 'miss') {
+      e.judge.textContent = j.name;
+      e.judge.style.color = j.color;
+      e.judge.className = 'judge pop ' + j.id;
+      void e.judge.offsetWidth;
+      e.judge.classList.add('go');
+      clearTimeout(judgeTimer);
+      judgeTimer = setTimeout(() => { e.judge.className = 'judge'; e.fs.textContent = ''; }, 520);
+      const showMs = SP.store.settings.showMs;
+      if (delta != null && j.id !== 'stellar' && j.id !== 'miss') {
+        const ms = Math.round(delta * 1000);
+        e.fs.textContent = (delta < 0 ? 'FAST' : 'SLOW') + (showMs ? ' ' + (ms > 0 ? '+' : '') + ms + 'ms' : '');
+        e.fs.className = 'fastslow ' + (delta < 0 ? 'fast' : 'slow');
+      } else e.fs.textContent = '';
+    }
+    if (J.combo >= 4) {
+      e.comboNum.textContent = J.combo;
+      e.combo.classList.add('show');
+      e.combo.classList.remove('bump'); void e.combo.offsetWidth; e.combo.classList.add('bump');
+      if (J.combo % 100 === 0) center(J.combo + ' COMBO', 900, 'combo');
+    } else e.combo.classList.remove('show');
+    if (j.id === 'miss') {
+      e.root.classList.remove('hurt'); void e.root.offsetWidth; e.root.classList.add('hurt');
+    }
+  }
+  function mine() {
+    const e = E();
+    e.judge.textContent = 'MINE!';
+    e.judge.style.color = SP.config.MINE_COLOR;
+    e.judge.className = 'judge pop miss';
+    void e.judge.offsetWidth; e.judge.classList.add('go');
+    e.combo.classList.remove('show');
+    e.root.classList.remove('hurt'); void e.root.offsetWidth; e.root.classList.add('hurt');
+  }
+  function warn(w) {
+    const e = E();
+    e.warn.textContent = '⚠ ' + w.text;
+    e.warn.className = 'warn show ' + w.kind;
+    clearTimeout(warnTimer);
+    warnTimer = setTimeout(() => { e.warn.className = 'warn'; }, 1500);
+  }
+  function center(text, ms, cls) {
+    const e = E();
+    e.center.textContent = text;
+    e.center.className = 'center-msg show ' + (cls || '');
+    clearTimeout(centerTimer);
+    centerTimer = setTimeout(() => { e.center.className = 'center-msg'; }, ms);
+  }
+  function update(S, t) {
+    const e = E();
+    const J = S.judge;
+    shownScore += (J.score - shownScore) * 0.25;
+    if (Math.abs(J.score - shownScore) < 1) shownScore = J.score;
+    e.score.textContent = pad(shownScore, 7);
+    e.acc.textContent = J.acc.toFixed(2) + '%';
+    const g = J.gauge;
+    e.gauge.style.height = g + '%';
+    e.gauge.classList.toggle('low', g < 30);
+    e.gaugeLbl.textContent = Math.ceil(g);
+    const p = Math.max(0, Math.min(1, t / S.lastNoteT));
+    e.prog.style.width = (p * 100).toFixed(2) + '%';
+  }
+  return { begin, judge, mine, warn, center, update };
+})();
