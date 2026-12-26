@@ -40,9 +40,9 @@ TD.Game = class {
         if (this.inGrid(c, r)) { this.grid[r][c] = 2; this.blockKind[r][c] = kind; }
       }
     }
-    const P = M.path;
-    for (let i = 0; i < P.length - 1; i++) {
-      let [c, r] = P[i]; const [c1, r1] = P[i + 1];
+    const P = this.paths()[0];
+    for (const Q of this.paths()) for (let i = 0; i < Q.length - 1; i++) {
+      let [c, r] = Q[i]; const [c1, r1] = Q[i + 1];
       const dc = Math.sign(c1 - c), dr = Math.sign(r1 - r);
       while (true) {
         if (this.inGrid(c, r)) { this.grid[r][c] = 1; this.blockKind[r][c] = null; }
@@ -57,24 +57,30 @@ TD.Game = class {
     }
   }
 
+  // 길이 하나면 path, 여러 갈래면 paths (모두 같은 수정에서 끝남)
+  paths() { return this.map.paths || [this.map.path]; }
   buildPath() {
-    this.pts = this.map.path.map(([c, r]) => this.tileToWorld(c, r));
-    this.segLen = []; this.cum = [0];
-    for (let i = 0; i < this.pts.length - 1; i++) {
-      const a = this.pts[i], b = this.pts[i + 1];
-      const L = Math.hypot(b.x - a.x, b.z - a.z);
-      this.segLen.push(L); this.cum.push(this.cum[i] + L);
-    }
-    this.pathLen = this.cum[this.cum.length - 1];
+    this.routes = this.paths().map(P => {
+      const pts = P.map(([c, r]) => this.tileToWorld(c, r));
+      const segLen = [], cum = [0];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const L = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z);
+        segLen.push(L); cum.push(cum[i] + L);
+      }
+      return { pts, segLen, cum, len: cum[cum.length - 1] };
+    });
+    this.pts = this.routes[0].pts; this.pathLen = this.routes[0].len;
   }
-  posAt(d) {
-    d = Math.max(0, Math.min(this.pathLen, d));
+  posAt(d, ri = 0) {
+    const R = this.routes[ri];
+    d = Math.max(0, Math.min(R.len, d));
     let i = 0;
-    while (i < this.segLen.length - 1 && d > this.cum[i + 1]) i++;
-    const a = this.pts[i], b = this.pts[i + 1];
-    const t = this.segLen[i] ? (d - this.cum[i]) / this.segLen[i] : 0;
-    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: (b.x - a.x) / this.segLen[i], dz: (b.z - a.z) / this.segLen[i] };
+    while (i < R.segLen.length - 1 && d > R.cum[i + 1]) i++;
+    const a = R.pts[i], b = R.pts[i + 1], L = R.segLen[i];
+    const t = L ? (d - R.cum[i]) / L : 0;
+    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: (b.x - a.x) / L, dz: (b.z - a.z) / L };
   }
+  left(e) { return this.routes[e.ri].len - e.d; }   // 수정까지 남은 거리
 
   // ---------- 탑 ----------
   canBuild(c, r) { return this.inGrid(c, r) && this.grid[r][c] === 0; }
@@ -127,9 +133,15 @@ TD.Game = class {
   startWave(bonus = 0) {
     const n = this.wave + 1;
     const groups = this.waves[this.wave];
-    let t = this.time + 0.5;
+    let t = this.time + 0.5, k = n;
+    const NR = this.routes.length;
     for (const g of groups) {
-      for (let i = 0; i < g.count; i++) { this.spawnQ.push({ t, type: g.type, wave: n }); t += g.gap; }
+      // 갈래가 여럿이면 번갈아 나온다 (같은 시각에 양쪽 문에서)
+      for (let i = 0; i < g.count; i++) {
+        const ri = g.type === 'boss' ? 0 : (k++) % NR;
+        this.spawnQ.push({ t, type: g.type, wave: n, ri });
+        if (ri === NR - 1 || g.type === 'boss') t += g.gap * (NR > 1 ? 1.25 : 1);
+      }
       t += 1.2;
     }
     this.spawnQ.sort((a, b) => a.t - b.t);
@@ -140,12 +152,12 @@ TD.Game = class {
     this.events.push({ k: 'wave', n, bonus, wg, boss: groups.some(g => g.type === 'boss') });
   }
 
-  spawn(type, n) {
+  spawn(type, n, ri = 0) {
     const E = TD.ENEMIES[type];
     const hpMul = this.map.hpMul * (E.boss ? (0.75 + this.waves.length / 40) : TD.hpScale(n));
     const hp = Math.round(E.hp * hpMul);
-    const p = this.posAt(0);
-    const e = { id: this.nextId++, type, hp, maxHp: hp, speed: E.speed * (0.96 + Math.random() * 0.08), armor: E.armor,
+    const p = this.posAt(0, ri);
+    const e = { id: this.nextId++, type, hp, ri, maxHp: hp, speed: E.speed * (0.96 + Math.random() * 0.08), armor: E.armor,
                 d: 0, x: p.x, z: p.z, dx: p.dx, dz: p.dz, fly: !!E.fly, alive: true, slowT: 0, slowF: 0,
                 gold: Math.max(1, Math.round(E.gold * TD.goldScale(n))), lives: E.lives,
                 healCd: 1.5, roarCd: 6, hitT: -9, off: (Math.random() - 0.5) * 0.7, born: this.time };
@@ -164,7 +176,7 @@ TD.Game = class {
     }
     while (this.spawnQ.length && this.spawnQ[0].t <= this.time) {
       const s = this.spawnQ.shift();
-      this.spawn(s.type, s.wave);
+      this.spawn(s.type, s.wave, s.ri || 0);
     }
     // 다 나왔으면 다음 웨이브 시계 시작
     if (!this.spawnQ.length && this.countdown === null && this.wave > 0 && this.wave < this.waves.length) {
@@ -187,14 +199,14 @@ TD.Game = class {
     if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowF = 0; }
     const sp = e.speed * (1 - e.slowF);
     e.d += sp * dt;
-    if (e.d >= this.pathLen) {
+    if (e.d >= this.routes[e.ri].len) {
       e.alive = false;
       this.lives -= e.lives;
       this.stats.leaks++;
       this.events.push({ k: 'leak', e });
       return;
     }
-    const p = this.posAt(e.d);
+    const p = this.posAt(e.d, e.ri);
     // 길 한가운데에서 살짝 비켜 걷기 (옆 방향)
     e.x = p.x - p.dz * e.off; e.z = p.z + p.dx * e.off; e.dx = p.dx; e.dz = p.dz;
     const E = TD.ENEMIES[e.type];
@@ -229,8 +241,8 @@ TD.Game = class {
       if (e.fly ? !T.air : !T.ground) continue;
       if (!this.inRange(t, e, S.range)) continue;
       let v;
-      if (t.mode === 'first') v = e.d;
-      else if (t.mode === 'strong') v = e.hp + e.d * 0.01;
+      if (t.mode === 'first') v = -this.left(e);
+      else if (t.mode === 'strong') v = e.hp - this.left(e) * 0.01;
       else v = -((e.x - t.x) ** 2 + (e.z - t.z) ** 2);
       if (v > bv) { bv = v; best = e; }
     }
@@ -276,8 +288,7 @@ TD.Game = class {
       this.events.push({ k: 'shoot', t });
     } else if (t.type === 'cannon') {
       const T0 = 0.85;
-      const pd = Math.min(this.pathLen, e.d + e.speed * (1 - e.slowF) * T0);
-      const p = this.posAt(pd);
+      const p = this.posAt(e.d + e.speed * (1 - e.slowF) * T0, e.ri);
       const tx = p.x - p.dz * e.off, tz = p.z + p.dx * e.off;
       t.aimX = tx; t.aimZ = tz;
       this.shots.push({ id: this.nextId++, kind: 'shell', sx: t.x, sy: 2.2 + t.lvl * 0.2, sz: t.z, x: t.x, y: 2.2, z: t.z, tx, tz, t: 0, T: T0,

@@ -43,12 +43,24 @@ TD.View = class {
     this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.4, 1.25);
     comp.addPass(this.bloom);
     this.final = new THREE.ShaderPass({
-      uniforms: { tDiffuse: { value: null }, exposure: { value: 1.0 }, vig: { value: 0.35 }, danger: { value: 0 }, sat: { value: 1.04 } },
+      uniforms: { tDiffuse: { value: null }, exposure: { value: 1.0 }, vig: { value: 0.35 }, danger: { value: 0 }, sat: { value: 1.04 },
+        tilt: { value: this.q.tilt || 0 }, px: { value: new THREE.Vector2(1 / 1024, 1 / 1024) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure, vig, danger, sat; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure, vig, danger, sat, tilt; uniform vec2 px; varying vec2 vUv;
         vec3 aces(vec3 x){ const float a=2.51, b=0.03, c=2.43, d=0.59, e=0.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e), 0.0, 1.0); }
         void main(){
-          vec3 c = texture2D(tDiffuse, vUv).rgb * exposure;
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          // 미니어처 사진처럼 화면 위아래를 살짝 흐리게
+          float bl = smoothstep(0.2, 0.52, abs(vUv.y - 0.5)) * tilt;
+          if (bl > 0.02) {
+            vec3 acc = c; float ws = 1.0;
+            for (int i = 1; i < 14; i++) {
+              float fi = float(i), r = sqrt(fi / 13.0) * bl * 7.0, a = fi * 2.39996;
+              acc += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * r * px).rgb; ws += 1.0;
+            }
+            c = acc / ws;
+          }
+          c *= exposure;
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, sat), 0.0);
           c = aces(c);
           c = pow(c, vec3(1.0/2.2));
@@ -67,6 +79,9 @@ TD.View = class {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); this.bloom.resolution.set(w / 2, h / 2); }
+    const pr = this.renderer.getPixelRatio();
+    if (this.final) this.final.uniforms.px.value.set(1 / (w * pr), 1 / (h * pr)).multiplyScalar(pr);
+    TD.pxScale = h * pr / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
   }
 
   // ---------- 지도 바꾸기 ----------
@@ -76,7 +91,9 @@ TD.View = class {
     this.fx.clear();
     this.g = game;
     this.world = new TD.World(this.scene, game, this.q);
-    if (this.final) this.final.uniforms.exposure.value = TD.THEMES[game.map.theme].exposure;
+    const th = TD.THEMES[game.map.theme];
+    this.dustCol = th.liquid === 'ice' ? '#e8f0f8' : th.liquid === 'lava' ? '#6a5048' : th.path;
+    if (this.final) this.final.uniforms.exposure.value = th.exposure;
     else this.renderer.toneMappingExposure = TD.THEMES[game.map.theme].exposure;
     this.hideGhost(); this.select(null);
   }
@@ -180,6 +197,11 @@ TD.View = class {
       let da = ang - v.root.rotation.y; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
       v.root.rotation.y += da * Math.min(1, dt * 8);
       v.anim(t * (e.slowF ? 1 - e.slowF * 0.7 : 1), e);
+      // 발밑 먼지
+      if (!e.fly && Math.random() < dt * (e.type === 'boss' ? 7 : e.type === 'golem' ? 3 : e.type === 'wolf' ? 2.5 : 1.2)) {
+        const big = e.type === 'boss' ? 1.6 : e.type === 'golem' ? 0.9 : 0.5;
+        this.fx.dust(e.x + (Math.random() - 0.5) * 0.4, e.z + (Math.random() - 0.5) * 0.4, big, this.dustCol);
+      }
       const hp = e.hp / e.maxHp;
       v.bar.visible = hp < 0.999 || e.type === 'boss';
       if (v.bar.visible) {
@@ -333,7 +355,7 @@ TD.View = class {
         break;
       }
       case 'spawn': {
-        const p = this.world.portal.position;
+        const p = (this.world.portals[ev.e.ri] || this.world.portal).position;
         fx.sparks(p.x, 1.8, p.z, '#d090ff', 4, 2.5, 0.5);
         break;
       }

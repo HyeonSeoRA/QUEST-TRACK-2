@@ -22,7 +22,7 @@ TD.FX = class {
     }
     // 연기
     this.smoke = []; this.kIdx = 0;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 200; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, color: '#9a948c' }));
       s.visible = false; s.userData = { life: 0 }; this.root.add(s); this.smoke.push(s);
     }
@@ -73,6 +73,11 @@ TD.FX = class {
     const s = this.smoke[this.kIdx]; this.kIdx = (this.kIdx + 1) % this.smoke.length;
     s.visible = true; s.position.set(x, y, z); s.material.color.set(color);
     s.userData = { life, max: life, size, vx: (Math.random() - 0.5) * 0.6, vy: 0.8 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.6 };
+  }
+  dust(x, z, size = 0.5, color = '#b8a080') {
+    const s = this.smoke[this.kIdx]; this.kIdx = (this.kIdx + 1) % this.smoke.length;
+    s.visible = true; s.position.set(x, 0.15, z); s.material.color.set(color);
+    s.userData = { life: 0.7, max: 0.7, size, vx: (Math.random() - 0.5) * 0.5, vy: 0.25, vz: (Math.random() - 0.5) * 0.5 };
   }
   ring(x, y, z, color, from, to, life = 0.6, opacity = 0.9) {
     const r = this.rings.find(r => r.userData.life <= 0) || this.rings[0];

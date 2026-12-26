@@ -9,8 +9,9 @@
   const save = (() => {
     let d = {};
     try { d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { d = {}; }
-    d.stars = d.stars || [0, 0, 0];
-    d.best = d.best || [0, 0, 0];
+    // 별은 지도 이름으로 저장 (예전 저장은 [초록, 서리, 용암] 순서 배열)
+    if (Array.isArray(d.stars)) { const old = d.stars; d.stars = { meadow: old[0] || 0, snow: old[1] || 0, lava: old[2] || 0 }; }
+    d.stars = d.stars || {};
     d.settings = Object.assign({ vol: 0.8, sfx: 0.8, music: 0.6, quality: 'high' }, d.settings || {});
     return d;
   })();
@@ -19,8 +20,8 @@
   // ---------- 그래픽 품질 ----------
   const qName = P.get('q') || save.settings.quality;
   const Q = {
-    high: { post: true, shadows: true, shadowSize: 2048, msaa: 4, pixelRatio: 2, terrainSeg: 210, treeCount: 1100, tuftCount: 2600, particles: 380, flatTerrain: false },
-    mid:  { post: true, shadows: true, shadowSize: 1024, msaa: 2, pixelRatio: 1.25, terrainSeg: 150, treeCount: 750, tuftCount: 1400, particles: 220, flatTerrain: false },
+    high: { post: true, shadows: true, shadowSize: 2048, msaa: 4, pixelRatio: 2, terrainSeg: 210, treeCount: 1100, tuftCount: 3400, particles: 380, flatTerrain: false, tilt: 1 },
+    mid:  { post: true, shadows: true, shadowSize: 1024, msaa: 2, pixelRatio: 1.25, terrainSeg: 150, treeCount: 750, tuftCount: 1800, particles: 220, flatTerrain: false, tilt: 0.8 },
     low:  { post: false, shadows: false, shadowSize: 512, msaa: 0, pixelRatio: 1, terrainSeg: 100, treeCount: 350, tuftCount: 600, particles: 100, flatTerrain: true },
   }[qName] || null;
 
@@ -76,7 +77,7 @@
     mode = 'end';
     const won = game.state === 'won', st = game.stars();
     if (won) {
-      save.stars[mapIndex] = Math.max(save.stars[mapIndex], st);
+      save.stars[game.map.id] = Math.max(save.stars[game.map.id] || 0, st);
       store();
     }
     audio.play(won ? 'win' : 'lose'); audio.setIntensity(0);
@@ -90,19 +91,33 @@
   }
 
   // ---------- 지도 카드 ----------
+  // 지도 모양 미리보기 (길·물·수정·문을 작은 그림으로)
+  function mapSvg(m, th) {
+    const W = m.cols, H = m.rows, paths = m.paths || [m.path];
+    const blocks = m.block.map(([c, r, w, h, k]) => k === 'water'
+      ? `<rect x="${c}" y="${r}" width="${w}" height="${h}" rx="0.8" fill="${th.water}" opacity=".9"/>`
+      : `<rect x="${c + 0.15}" y="${r + 0.15}" width="${w - 0.3}" height="${h - 0.3}" rx="0.5" fill="${k === 'tree' ? th.foliage[0] : th.rock}" opacity=".85"/>`).join('');
+    const lines = paths.map(P => `<polyline points="${P.map(([c, r]) => `${c + 0.5},${r + 0.5}`).join(' ')}" fill="none" stroke="${th.path}" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+    const doors = paths.map(P => `<circle cx="${Math.max(0.5, Math.min(W - 0.5, P[0][0] + 0.5))}" cy="${Math.max(0.5, Math.min(H - 0.5, P[0][1] + 0.5))}" r="0.75" fill="#b070ff"/>`).join('');
+    const e = paths[0][paths[0].length - 1];
+    return `<svg class="mc-svg" viewBox="-0.5 -0.5 ${W + 1} ${H + 1}" preserveAspectRatio="xMidYMid slice">
+      <rect x="-0.5" y="-0.5" width="${W + 1}" height="${H + 1}" fill="${th.grass[0]}"/>${blocks}${lines}${doors}
+      <polygon points="${e[0] + 0.5},${e[1] - 0.6} ${e[0] + 1.2},${e[1] + 0.5} ${e[0] + 0.5},${e[1] + 1.6} ${e[0] - 0.2},${e[1] + 0.5}" fill="${th.crystal}" class="mc-crys"/></svg>`;
+  }
   function mapCards() {
     $('mapCards').innerHTML = '';
     TD.MAPS.forEach((m, i) => {
-      const locked = i > 0 && !save.stars[i - 1] && !P.has('unlock');
+      const locked = i > 0 && !save.stars[TD.MAPS[i - 1].id] && !P.has('unlock');
+      const got = save.stars[m.id] || 0;
       const th = TD.THEMES[m.theme];
       const el = document.createElement('button');
       el.className = 'map-card' + (locked ? ' locked' : '');
       el.style.setProperty('--a', th.skyTop); el.style.setProperty('--b', th.grass[0]); el.style.setProperty('--c', th.crystal);
-      el.innerHTML = `<div class="mc-art"><div class="mc-num">${i + 1}</div><div class="mc-gem"></div></div>
+      el.innerHTML = `<div class="mc-art">${mapSvg(m, th)}<div class="mc-num">${i + 1}</div>${m.paths ? '<div class="mc-tag">두 갈래 길</div>' : ''}</div>
         <div class="mc-body"><div class="mc-en">${m.en}</div><div class="mc-name">${m.name}</div><div class="mc-desc">${m.desc}</div>
         <div class="mc-meta">웨이브 ${m.waves} · 시작 💰${m.gold}</div>
-        <div class="mc-stars">${[0, 1, 2].map(k => `<span class="${k < save.stars[i] ? 'on' : ''}">★</span>`).join('')}</div></div>
-        ${locked ? '<div class="mc-lock">🔒 앞 지도를 깨면 열려요</div>' : ''}`;
+        <div class="mc-stars">${[0, 1, 2].map(k => `<span class="${k < got ? 'on' : ''}">★</span>`).join('')}</div></div>
+        ${locked ? '<div class="mc-lock"><span>🔒 앞 지도를 깨면 열려요</span></div>' : ''}`;
       el.onclick = () => { if (locked) { audio.init(); audio.play('deny'); return; } audio.play('click'); startGame(i); };
       $('mapCards').appendChild(el);
     });
@@ -401,6 +416,7 @@
   const mp = P.get('map');
   if (mp !== null) startGame(Math.max(0, Math.min(TD.MAPS.length - 1, Number(mp))));
   else startDemo();
+  if (P.has('maps') && mp === null) { mapCards(); show('scr-maps'); }   // 시험용: 지도 고르기 화면 바로 보기
   if (P.has('shot')) {
     // 표지 사진 모드: 화면 글자를 숨긴다
     document.body.classList.add('shot');
@@ -441,6 +457,7 @@
     game.lives = 0; game.update(0.01);
     const t0 = performance.now();
     const wait = () => {
+      if (mode === 'play') onEvents();   // 화면 없는 시험에서는 그림 틀이 거의 안 돌아서 직접 사건을 처리
       if ($('scr-end').classList.contains('hidden') && performance.now() - t0 < 60000) return setTimeout(wait, 200);
       check(!$('scr-end').classList.contains('hidden'), 'endScreen');
       $('btnEndMaps').click(); check(!$('scr-maps').classList.contains('hidden') && mode === 'title', 'backToMaps');

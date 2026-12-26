@@ -7,7 +7,7 @@ TD.AutoBot = class {
     this.greed = opts.greed || 1;   // 1보다 작으면 돈을 덜 씀 (약한 봇)
     this.timer = 0;
     this.samples = [];
-    for (let d = 0; d <= game.pathLen; d += 1) this.samples.push(game.posAt(d));
+    game.routes.forEach((R, ri) => { for (let d = 0; d <= R.len; d += 1) this.samples.push(game.posAt(d, ri)); });
   }
   cover(c, r, range) {
     const p = this.g.tileToWorld(c, r);

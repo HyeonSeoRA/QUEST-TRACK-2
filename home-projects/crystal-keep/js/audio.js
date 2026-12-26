@@ -84,6 +84,10 @@ TD.Audio = class {
     const S = {
       meadow: { bpm: 92, root: 50, scale: [0, 2, 4, 7, 9], prog: [0, 5, 3, 4], wave: 'triangle', pad: 'sine' },
       snow:   { bpm: 80, root: 47, scale: [0, 2, 3, 7, 8], prog: [0, 3, 5, 4], wave: 'sine', pad: 'triangle' },
+      blossom: { bpm: 88, root: 53, scale: [0, 2, 4, 7, 9], prog: [0, 3, 4, 0], wave: 'sine', pad: 'triangle' },
+      autumn: { bpm: 86, root: 48, scale: [0, 2, 3, 7, 10], prog: [0, 5, 3, 4], wave: 'triangle', pad: 'sine' },
+      desert: { bpm: 98, root: 50, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 6], wave: 'triangle', pad: 'sine' },
+      swamp:  { bpm: 76, root: 45, scale: [0, 3, 5, 7, 10], prog: [0, 5, 3, 6], wave: 'sine', pad: 'sine' },
       lava:   { bpm: 104, root: 45, scale: [0, 1, 5, 7, 8], prog: [0, 1, 5, 4], wave: 'sawtooth', pad: 'sawtooth' },
       title:  { bpm: 84, root: 52, scale: [0, 2, 4, 7, 11], prog: [0, 4, 5, 3], wave: 'triangle', pad: 'sine' },
     }[theme] || null;
