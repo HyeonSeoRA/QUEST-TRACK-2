@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>수정 요새 — Crystal Keep</title>
+<meta property="og:title" content="수정 요새 — Crystal Keep">
+<meta property="og:description" content="골짜기의 마지막 수정을 지키는 3D 타워 디펜스">
+<meta property="og:image" content="https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/crystal-keep/cover.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Cinzel:wght@700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="fxLayer"></div>
+
+<!-- 제목 -->
+<section id="scr-title" class="screen">
+  <div class="title-wrap">
+    <div class="eyebrow">A 3D TOWER DEFENSE</div>
+    <h1 class="logo">수정 요새</h1>
+    <div class="logo-en">CRYSTAL KEEP</div>
+    <p class="tagline">골짜기의 마지막 수정이 꺼지지 않게, 탑을 쌓아 길을 막아라.</p>
+    <div class="title-btns">
+      <button class="btn big gold" id="btnStart">시작하기</button>
+      <button class="btn" id="btnHow">하는 방법</button>
+      <button class="btn" id="btnSettings">설정</button>
+    </div>
+  </div>
+  <div class="title-foot">마우스 오른쪽 끌기: 돌리기 · 휠: 확대 · WASD: 움직이기</div>
+</section>
+
+<!-- 지도 고르기 -->
+<section id="scr-maps" class="screen hidden">
+  <div class="maps-head"><button class="btn ghost" id="btnMapsBack">← 뒤로</button><h2>지도 고르기</h2><span></span></div>
+  <div class="map-cards" id="mapCards"></div>
+</section>
+
+<!-- 게임 화면 -->
+<section id="hud" class="hidden">
+  <div class="top-bar">
+    <div class="res"><span class="ic">💰</span><b id="hGold">0</b></div>
+    <div class="res"><span class="ic">💎</span><b id="hLives">20</b></div>
+    <div class="res"><span class="ic">🌊</span><b id="hWave">0/0</b></div>
+    <div class="map-name" id="hMap"></div>
+    <div class="spacer"></div>
+    <div class="speed" id="speedBtns">
+      <button data-s="1" class="on">▶</button><button data-s="2">▶▶</button><button data-s="3">▶▶▶</button>
+    </div>
+    <button class="btn ghost sm" id="btnPause">❚❚ <kbd>Esc</kbd></button>
+  </div>
+
+  <div class="wave-box" id="waveBox">
+    <div class="wb-title" id="wbTitle">다음 웨이브</div>
+    <div class="wb-list" id="wbList"></div>
+    <button class="btn gold" id="btnWave">웨이브 시작 <kbd>Space</kbd></button>
+    <div class="wb-bonus" id="wbBonus"></div>
+  </div>
+
+  <div class="build-bar" id="buildBar"></div>
+
+  <div class="tower-panel hidden" id="towerPanel">
+    <div class="tp-head"><img id="tpImg" alt=""><div><div class="tp-name" id="tpName"></div><div class="tp-lvl" id="tpLvl"></div></div></div>
+    <div class="tp-stats" id="tpStats"></div>
+    <div class="tp-mode" id="tpMode"></div>
+    <div class="tp-btns">
+      <button class="btn gold" id="btnUp">강화 <kbd>U</kbd></button>
+      <button class="btn red" id="btnSell">팔기 <kbd>X</kbd></button>
+    </div>
+  </div>
+
+  <div class="tip hidden" id="tip"></div>
+  <div class="banner" id="banner"></div>
+</section>
+
+<!-- 멈춤 -->
+<section id="scr-pause" class="screen dim hidden">
+  <div class="panel">
+    <h2>잠깐 멈춤</h2>
+    <button class="btn big gold" id="btnResume">계속하기</button>
+    <button class="btn" id="btnRestart">처음부터</button>
+    <button class="btn" id="btnPauseSettings">설정</button>
+    <button class="btn" id="btnQuit">지도 고르기로</button>
+  </div>
+</section>
+
+<!-- 끝 -->
+<section id="scr-end" class="screen dim hidden">
+  <div class="panel end">
+    <h2 id="endTitle"></h2>
+    <div class="stars" id="endStars"></div>
+    <div class="end-stats" id="endStats"></div>
+    <button class="btn big gold" id="btnNext">다음 지도</button>
+    <button class="btn" id="btnRetry">다시 하기</button>
+    <button class="btn" id="btnEndMaps">지도 고르기로</button>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section id="scr-settings" class="screen dim hidden">
+  <div class="panel">
+    <h2>설정</h2>
+    <label class="row">전체 소리 <input type="range" min="0" max="1" step="0.05" id="sVol"></label>
+    <label class="row">효과음 <input type="range" min="0" max="1" step="0.05" id="sSfx"></label>
+    <label class="row">음악 <input type="range" min="0" max="1" step="0.05" id="sMusic"></label>
+    <label class="row">그래픽
+      <select id="sQuality"><option value="high">높음 (빛 번짐·그림자)</option><option value="mid">보통</option><option value="low">낮음 (빠름)</option></select>
+    </label>
+    <div class="note">그래픽을 바꾸면 페이지가 다시 열려요.</div>
+    <button class="btn gold" id="btnSettingsClose">닫기</button>
+  </div>
+</section>
+
+<!-- 하는 방법 -->
+<section id="scr-how" class="screen dim hidden">
+  <div class="panel how">
+    <h2>하는 방법</h2>
+    <p>보라색 문에서 괴물들이 나와 길을 따라 <b>수정</b>으로 걸어가요. 수정에 닿으면 💎가 줄어들고, 0 이 되면 져요.</p>
+    <p>아래 단추(또는 <kbd>1</kbd>~<kbd>4</kbd>)로 탑을 고르고, 풀밭 칸을 눌러 지어요. 괴물을 쓰러뜨리면 💰를 얻어요.</p>
+    <p>지은 탑을 누르면 <b>강화</b>(<kbd>U</kbd>), <b>팔기</b>(<kbd>X</kbd>), <b>노리는 적</b>(<kbd>T</kbd>: 맨 앞 / 가장 튼튼 / 가장 가까움)을 고를 수 있어요.</p>
+    <p>웨이브가 다 나오면 다음 웨이브까지 시계가 돌아요. 일찍 부르면(<kbd>Space</kbd>) 남은 시간만큼 💰 보너스!</p>
+    <div class="how-grid" id="howGrid"></div>
+    <p class="small">카메라: 마우스 오른쪽 끌기로 돌리기, 휠로 확대, 가운데 끌기·WASD 로 움직이기, Q/E 로 돌리기 · 빠르기: <kbd>F</kbd></p>
+    <button class="btn gold" id="btnHowClose">알겠어요</button>
+  </div>
+</section>
+
+<div id="loading">수정 요새를 짓는 중…</div>
+<div id="err" class="hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>window.TD = { params: new URLSearchParams(location.search) }; window.addEventListener('error', e => { const el = document.getElementById('err'); el.classList.remove('hidden'); el.textContent = '오류: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'; document.title = 'ERROR ' + e.message; });</script>
+<script src="js/data.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/autoplay.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
