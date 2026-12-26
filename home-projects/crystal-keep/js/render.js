@@ -5,8 +5,15 @@ TD.View = class {
     this.q = quality; this.audio = audio;
     THREE.ColorManagement.legacyMode = false;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !quality.post, powerPreference: 'high-performance', preserveDrawingBuffer: TD.params.has('cap') });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.pixelRatio));
+    // 해상도는 컴퓨터가 버거워하면 저절로 낮췄다가, 여유가 생기면 다시 올린다
+    this.prMax = Math.min(window.devicePixelRatio || 1, quality.pixelRatio);
+    this.prMin = Math.max(0.6, this.prMax * 0.5);
+    this.pr = this.prMax; this.ft = 1 / 60; this.prT = 0; this.goodT = 0; this.frameN = 0;
+    this.adaptive = !TD.params.has('cap') && !TD.params.has('norender');
+    r.setPixelRatio(this.pr);
     r.shadowMap.enabled = quality.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // 그림자는 두 프레임에 한 번만 다시 그린다 (적이 천천히 움직여서 티가 안 난다)
+    r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
     this.cam = { yaw: -0.35, pitch: 0.95, dist: 46, tx: 0, tz: 1.5, goal: null };
@@ -54,8 +61,8 @@ TD.View = class {
           float bl = smoothstep(0.2, 0.52, abs(vUv.y - 0.5)) * tilt;
           if (bl > 0.02) {
             vec3 acc = c; float ws = 1.0;
-            for (int i = 1; i < 14; i++) {
-              float fi = float(i), r = sqrt(fi / 13.0) * bl * 7.0, a = fi * 2.39996;
+            for (int i = 1; i < 10; i++) {
+              float fi = float(i), r = sqrt(fi / 9.0) * bl * 7.0, a = fi * 2.39996;
               acc += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * r * px).rgb; ws += 1.0;
             }
             c = acc / ws;
@@ -363,8 +370,20 @@ TD.View = class {
   }
 
   consume() { for (const ev of this.g.events) this.handle(ev); this.g.events.length = 0; }
+  adapt(dt) {
+    if (!this.adaptive || document.hidden) return;
+    this.ft += (dt - this.ft) * 0.05;
+    this.prT += dt; if (this.prT < 1) return; this.prT = 0;
+    let pr = this.pr;
+    if (this.ft > 1 / 45 && pr > this.prMin) { pr = Math.max(this.prMin, pr - 0.15); this.goodT = 0; }
+    else if (this.ft < 1 / 57) { this.goodT++; if (this.goodT >= 6 && pr < this.prMax) { pr = Math.min(this.prMax, pr + 0.1); this.goodT = 0; } }
+    else this.goodT = 0;
+    if (pr !== this.pr) { this.pr = pr; this.renderer.setPixelRatio(pr); this.resize(); }
+  }
   render(dt) {
     this.time += dt;
+    this.adapt(dt);
+    if (this.q.shadows && (this.frameN++ & 1) === 0) this.renderer.shadowMap.needsUpdate = true;
     if (this.g) {
       this.world.update(this.time, dt);
       this.consume();

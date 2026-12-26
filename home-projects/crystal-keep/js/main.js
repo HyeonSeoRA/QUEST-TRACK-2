@@ -20,8 +20,8 @@
   // ---------- 그래픽 품질 ----------
   const qName = P.get('q') || save.settings.quality;
   const Q = {
-    high: { post: true, shadows: true, shadowSize: 2048, msaa: 4, pixelRatio: 2, terrainSeg: 210, treeCount: 1100, tuftCount: 3400, particles: 380, flatTerrain: false, tilt: 1 },
-    mid:  { post: true, shadows: true, shadowSize: 1024, msaa: 2, pixelRatio: 1.25, terrainSeg: 150, treeCount: 750, tuftCount: 1800, particles: 220, flatTerrain: false, tilt: 0.8 },
+    high: { post: true, shadows: true, shadowSize: 2048, msaa: 4, pixelRatio: 1.5, terrainSeg: 210, treeCount: 1100, tuftCount: 3400, particles: 380, flatTerrain: false, tilt: 1 },
+    mid:  { post: true, shadows: true, shadowSize: 1024, msaa: 2, pixelRatio: 1, terrainSeg: 150, treeCount: 750, tuftCount: 1800, particles: 220, flatTerrain: false, tilt: 0.8 },
     low:  { post: false, shadows: false, shadowSize: 512, msaa: 0, pixelRatio: 1, terrainSeg: 100, treeCount: 350, tuftCount: 600, particles: 100, flatTerrain: true },
   }[qName] || null;
 
