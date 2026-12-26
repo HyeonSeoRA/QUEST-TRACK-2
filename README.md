@@ -8,6 +8,7 @@ Claude Code 와 함께 웹 게임을 만들어 보는 코딩 작업실이에요.
 
 | 게임 | 설명 | 플레이 | 받기 |
 |---|---|---|---|
+| 🔔 열두 번째 종 | 시간을 되감으면 방금 전의 내가 메아리가 되어 똑같이 움직여 주는 타임 루프 퍼즐 (3장 13단계, 메아리 최대 3명, 발판·문·반대 문·레버·상자·구덩이·붉은 눈·지우는 빛, 메아리 앞길 점선과 시간표, 한 걸음 되돌리기, 메아리가 늘수록 악기가 더해지는 오르골 음악, 모든 단계를 자동 검사) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/twelfth-bell/) · [설명](home-projects/twelfth-bell/README.md) | - |
 | 🌠 스텔라 펄스 | 별빛 신호를 따라 태양계→은하계→?의 우주로 달리는 Three.js 3D 하드코어 리듬 게임 (이야기 3장, 4줄+NOVA, 곡 5개·난이도 3개, 엄격한 ±ms 판정, 롱노트·지뢰, 트랙이 휘고 빨라지고 뒤집히는 연출, 화면 오류·색 반전·거울·정전·물결 기믹, 쉬움·원래 난이도 세계선 2개, 레벨·업적·스킨·오늘의 신호, 곡마다 다른 천체(행성·태양·은하·블랙홀), 코드로 작곡·합성한 음악, 싱크 자동 측정, 모드 6개) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/stellar-pulse/) · [설명](home-projects/stellar-pulse/README.md) | - |
 | 👑 무너진 왕관 | 왕관 조각을 삼킨 괴물 넷과 무너진 왕을 쓰러뜨리는 2D 도트 하드코어 보스 레이드 (보스 5명·2페이즈, 무기 8종·무기 기술, 구르기 무적·패링·치명타, 잔불 회수와 레벨 업, 기술 이름표 예고, 보스마다 다른 음악) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/fallen-crown/) · [설명](home-projects/fallen-crown/README.md) | - |
 | 🎅 별빛 썰매 | (프로토타입) 산타가 루돌프의 썰매를 타고 끝없는 얼음 기둥 사이를 빠져나가며 점수를 쌓는 횡스크롤 2D 모던 도트 게임 (점수 배수·아슬아슬 보너스, 불쑥 몰려오는 먹구름, 가는 쪽으로 기우는 루돌프, 빛 번짐과 달빛 줄기, 전체 화면·게임패드·마우스, 직접 연주되는 캐럴) | [플레이](https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/starlight-sleigh/) · [설명](home-projects/starlight-sleigh/README.md) | - |
@@ -58,6 +59,7 @@ QUEST-TRACK-2/
    ├─ rhythm-fighter/         ← 리듬 파이터
    ├─ starlight-sleigh/       ← 별빛 썰매
    ├─ stellar-pulse/          ← 스텔라 펄스
+   ├─ twelfth-bell/           ← 열두 번째 종
    ├─ seventh-period/         ← 제7교시
    └─ stellar-miner/          ← 스텔라 마이너
 ```

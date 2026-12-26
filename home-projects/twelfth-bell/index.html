@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>열두 번째 종 — The Twelfth Bell</title>
+<meta name="description" content="시간을 되감으면 방금 전의 내가 메아리가 되어 함께 걸어요. 멈춘 시계탑을 오르는 타임 루프 퍼즐.">
+<meta property="og:title" content="열두 번째 종 — The Twelfth Bell">
+<meta property="og:description" content="지난 고리의 나와 함께 멈춘 시계탑을 오르는 타임 루프 퍼즐">
+<meta property="og:image" content="https://hyeonseora.github.io/QUEST-TRACK-2/home-projects/twelfth-bell/cover.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Cinzel:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<!-- 게임 중 오른쪽 위 단추 -->
+<div id="hudBtns" class="hidden">
+  <button id="bHint" title="도움말 (H)">💡</button>
+  <button id="bSound" title="음악 켜기/끄기 (M)">♪</button>
+  <button id="bMenu" title="메뉴 (Esc)">☰</button>
+</div>
+
+<!-- 도움말 쪽지 -->
+<div id="tipBox" class="hidden"><div class="tip-head">💡 도움말 <span>H 로 닫기</span></div><div id="tipText"></div></div>
+
+<!-- 터치 조작 -->
+<div id="touch" class="hidden">
+  <div class="tpad">
+    <button data-k="U" class="tu">▲</button>
+    <button data-k="L" class="tl">◀</button>
+    <button data-k="W" class="tw">•</button>
+    <button data-k="R" class="tr">▶</button>
+    <button data-k="D" class="td">▼</button>
+  </div>
+  <div class="tside">
+    <button data-k="rewind">⟲ 되감기</button>
+    <button data-k="undo">↶ 되돌리기</button>
+  </div>
+</div>
+
+<!-- 제목 -->
+<section id="scr-title" class="screen">
+  <div class="title-wrap">
+    <div class="eyebrow">THE TWELFTH BELL</div>
+    <h1 class="logo">열두 번째 종</h1>
+    <p class="tagline">시간을 되감으면, 방금 전의 내가 함께 걸어 줘요.</p>
+    <div class="menu">
+      <button class="btn primary" data-go="play" id="bPlay">시작하기</button>
+      <button class="btn" data-go="select">단계 고르기</button>
+      <button class="btn small" data-go="sound" id="bTitleSound">소리 켜짐</button>
+    </div>
+  </div>
+  <div class="foot">방향키 걷기 · Space 기다리기 · R 되감기 · Z 되돌리기 &nbsp;|&nbsp; 헤드폰을 추천해요</div>
+</section>
+
+<!-- 이야기 -->
+<section id="scr-story" class="screen hidden">
+  <div class="story-box">
+    <div class="story-kicker" id="storyKicker"></div>
+    <div class="story-title" id="storyTitle"></div>
+    <div class="story-lines" id="storyLines"></div>
+  </div>
+  <div class="story-next" id="storyNext">Enter · Space · 클릭 — 다음</div>
+</section>
+
+<!-- 단계 고르기 -->
+<section id="scr-select" class="screen hidden">
+  <div class="sel-head">
+    <button class="btn small ghost" data-go="title">← 처음 화면</button>
+    <h2>단계 고르기</h2>
+    <div class="sel-stars" id="selStars"></div>
+  </div>
+  <div class="acts" id="acts"></div>
+</section>
+
+<!-- 멈춤 -->
+<section id="scr-pause" class="screen dim hidden">
+  <div class="card">
+    <h2>잠깐 멈춤</h2>
+    <div class="menu col">
+      <button class="btn primary" data-go="resume">계속하기</button>
+      <button class="btn" data-go="restart">이 단계 처음부터</button>
+      <button class="btn" data-go="select">단계 고르기</button>
+      <button class="btn" data-go="toggleSfx" id="bSfx">효과음 켜짐</button>
+      <button class="btn small ghost" data-go="title">처음 화면</button>
+    </div>
+    <div class="keys">
+      <div><b>↑↓←→ / WASD</b> 걷기 · 상자 밀기</div>
+      <div><b>Space</b> 한 박 기다리기</div>
+      <div><b>R</b> 시간 되감기 (지금의 나 → 메아리)</div>
+      <div><b>Z</b> 한 걸음 되돌리기 (메아리도 거둘 수 있어요)</div>
+      <div><b>X</b> 이 단계 처음부터 · <b>H</b> 도움말 · <b>M</b> 음악</div>
+    </div>
+  </div>
+</section>
+
+<!-- 클리어 -->
+<section id="scr-clear" class="screen dim hidden">
+  <div class="card clear">
+    <div class="clear-kicker">종소리가 울렸어요</div>
+    <h2 id="clearName"></h2>
+    <div class="stars" id="clearStars"><span>★</span><span>★</span><span>★</span></div>
+    <div class="clear-stats" id="clearStats"></div>
+    <div class="menu">
+      <button class="btn primary" data-go="next" id="bNext">다음 단계 →</button>
+      <button class="btn" data-go="restart">다시 하기</button>
+      <button class="btn small ghost" data-go="select">단계 고르기</button>
+    </div>
+  </div>
+</section>
+
+<!-- 엔딩 -->
+<section id="scr-ending" class="screen hidden">
+  <div class="story-box">
+    <div class="story-lines ending" id="endLines"></div>
+    <div class="end-stats hidden" id="endStats"></div>
+    <div class="menu hidden" id="endMenu"><button class="btn primary" data-go="title">처음 화면으로</button><button class="btn" data-go="select">단계 고르기</button></div>
+  </div>
+</section>
+
+<div id="toast"></div>
+<div id="err" hidden><b>오류가 났어요</b><pre id="errText"></pre></div>
+
+<script>
+window.addEventListener('error', function (e) {
+  var b = document.getElementById('err'); b.hidden = false;
+  document.getElementById('errText').textContent = (e.message || e) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
